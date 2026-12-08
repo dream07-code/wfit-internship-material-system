@@ -8,6 +8,14 @@ export type MaterialStatus =
   | 'PAPER_MISMATCH'
   | 'ARCHIVED';
 
+export type MaterialStatusColor =
+  | 'default'
+  | 'blue'
+  | 'red'
+  | 'orange'
+  | 'gold'
+  | 'green';
+
 const STATUS_TEXT: Record<MaterialStatus, string> = {
   DRAFT: '草稿',
   PENDING_TEACHER: '待教师审核',
@@ -19,21 +27,21 @@ const STATUS_TEXT: Record<MaterialStatus, string> = {
   ARCHIVED: '已归档',
 };
 
-const STATUS_TYPE: Record<MaterialStatus, 'info' | 'warning' | 'danger' | 'success'> = {
-  DRAFT: 'info',
-  PENDING_TEACHER: 'warning',
-  RETURNED_BY_TEACHER: 'danger',
-  PENDING_COLLEGE: 'warning',
-  RETURNED_BY_COLLEGE: 'danger',
-  PENDING_PAPER_CHECK: 'warning',
-  PAPER_MISMATCH: 'danger',
-  ARCHIVED: 'success',
+const STATUS_COLOR: Record<MaterialStatus, MaterialStatusColor> = {
+  DRAFT: 'default',
+  PENDING_TEACHER: 'blue',
+  RETURNED_BY_TEACHER: 'red',
+  PENDING_COLLEGE: 'orange',
+  RETURNED_BY_COLLEGE: 'red',
+  PENDING_PAPER_CHECK: 'gold',
+  PAPER_MISMATCH: 'red',
+  ARCHIVED: 'green',
 };
 
 export function materialStatusText(status: string): string {
   return STATUS_TEXT[status as MaterialStatus] ?? status;
 }
 
-export function materialStatusType(status: string): 'info' | 'warning' | 'danger' | 'success' {
-  return STATUS_TYPE[status as MaterialStatus] ?? 'info';
+export function materialStatusType(status: string): MaterialStatusColor {
+  return STATUS_COLOR[status as MaterialStatus] ?? 'default';
 }

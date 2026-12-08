@@ -265,7 +265,7 @@ test('demoTourShowsSubmitReviewAndResubmit', async ({ page }) => {
   await expect(page.getByText('演示环境')).toBeVisible();
   await page.getByLabel('账号').fill('student01');
   await page.getByLabel('密码').fill('Demo@123456');
-  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '登 录', exact: true }).click();
   await expect(page.getByRole('heading', { name: '我的实习材料' })).toBeVisible();
 
   await page.getByRole('button', { name: '新建材料' }).click();
@@ -281,7 +281,7 @@ test('demoTourShowsSubmitReviewAndResubmit', async ({ page }) => {
   await page.getByRole('button', { name: '退出登录' }).click();
   await page.getByLabel('账号').fill('teacher01');
   await page.getByLabel('密码').fill('Demo@123456');
-  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '登 录', exact: true }).click();
   await expect(page.getByRole('heading', { name: '材料审核' })).toBeVisible();
 
   await page.getByRole('button', { name: '退回' }).click();

@@ -7,35 +7,48 @@ defineProps<{
 </script>
 
 <template>
-  <el-timeline v-if="versions.length">
-    <el-timeline-item
+  <a-timeline v-if="versions.length" mode="left">
+    <a-timeline-item
       v-for="version in versions"
       :key="version.id"
-      :timestamp="version.submittedAt"
-      placement="top"
+      color="blue"
+      :label="version.submittedAt"
     >
-      <el-card shadow="never">
-        <div class="version-title">第 {{ version.versionNo }} 版</div>
+      <div class="version-card">
+        <div class="version-title">第 {{ version.versionNo }} 版 · {{ version.status }}</div>
         <div class="version-content">{{ version.contentJson }}</div>
-        <div class="version-files" v-if="version.fileSnapshotJson !== '[]'">
+        <div v-if="version.fileSnapshotJson !== '[]'" class="version-files">
           {{ version.fileSnapshotJson }}
         </div>
-      </el-card>
-    </el-timeline-item>
-  </el-timeline>
-  <el-empty v-else description="暂无历史版本" />
+      </div>
+    </a-timeline-item>
+  </a-timeline>
+  <a-empty v-else description="暂无历史版本" />
 </template>
 
 <style scoped>
+.version-card {
+  padding: 10px 12px;
+  background: #fafafa;
+  border: 1px solid #f0f0f0;
+  border-radius: 6px;
+}
+
 .version-title {
+  margin-bottom: 6px;
+  color: #262626;
   font-weight: 600;
-  margin-bottom: 8px;
 }
 
 .version-content,
 .version-files {
-  color: #606266;
-  font-size: 14px;
+  color: #595959;
+  font-size: 13px;
   word-break: break-all;
+}
+
+.version-files {
+  margin-top: 6px;
+  color: #8c8c8c;
 }
 </style>

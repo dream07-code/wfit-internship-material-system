@@ -15,6 +15,14 @@ const page = ref<PageResult<SubmissionItem>>({
 });
 const loading = ref(false);
 
+const columns = [
+  { title: '材料类型', dataIndex: 'materialCode', width: 180 },
+  { title: '状态', dataIndex: 'status', width: 140 },
+  { title: '版本', dataIndex: 'currentVersionNo', width: 80 },
+  { title: '最近提交', dataIndex: 'submittedAt', width: 190 },
+  { title: '操作', key: 'action', width: 120 },
+];
+
 async function load() {
   loading.value = true;
   try {
@@ -33,90 +41,106 @@ onMounted(load);
 </script>
 
 <template>
-  <main class="page">
-    <div class="page-header">
-      <h1>我的实习材料</h1>
-      <el-button type="primary" @click="router.push('/student/materials/new')">
-        新建材料
-      </el-button>
+  <main class="page-container">
+    <div class="toolbar">
+      <div>
+        <h1 class="page-title">我的实习材料</h1>
+        <p class="page-subtitle">查看材料状态、退回意见和历史版本</p>
+      </div>
+      <div class="toolbar-actions">
+        <a-button type="primary" @click="router.push('/student/materials/new')">
+          新建材料
+        </a-button>
+      </div>
     </div>
 
-    <el-table v-loading="loading" :data="page.items" border>
-      <el-table-column prop="materialCode" label="材料类型" min-width="160" />
-      <el-table-column label="状态" width="140">
-        <template #default="{ row }">
-          <MaterialStatusTag :status="row.status" />
+    <div class="content-card">
+      <a-table
+        :columns="columns"
+        :data-source="page.items"
+        :loading="loading"
+        row-key="id"
+        :pagination="false"
+        scroll-x="720"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'action'">
+            <a-button
+              v-if="editable(record.status)"
+              type="link"
+              size="small"
+              @click="router.push(`/student/materials/${record.id}/edit`)"
+            >
+              编辑
+            </a-button>
+            <span v-else class="page-subtitle">只读</span>
+          </template>
+          <template v-else-if="column.dataIndex === 'status'">
+            <MaterialStatusTag :status="record.status" />
+          </template>
+          <template v-else-if="column.dataIndex === 'materialCode'">
+            <span class="mono">{{ record.materialCode }}</span>
+          </template>
         </template>
-      </el-table-column>
-      <el-table-column prop="currentVersionNo" label="版本" width="80" />
-      <el-table-column prop="submittedAt" label="最近提交" min-width="170" />
-      <el-table-column label="操作" width="120">
-        <template #default="{ row }">
-          <el-button
-            v-if="editable(row.status)"
-            link
-            type="primary"
-            @click="router.push(`/student/materials/${row.id}/edit`)"
-          >
-            编辑
-          </el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+      </a-table>
 
-    <section class="notice-panel">
-      <h2>最新通知</h2>
-      <el-empty v-if="!noticeStore.items.length" description="暂无通知" />
-      <el-timeline v-else>
-        <el-timeline-item
+      <a-empty
+        v-if="!loading && !page.items.length"
+        description="暂无材料记录"
+        class="empty-state"
+      />
+    </div>
+
+    <div class="content-card notice-panel">
+      <div class="toolbar">
+        <div>
+          <h2 class="section-title">最新通知</h2>
+          <p class="page-subtitle">退回、截止提醒和审核进度</p>
+        </div>
+        <a-button type="text" @click="noticeStore.fetch()">刷新</a-button>
+      </div>
+
+      <a-empty v-if="!noticeStore.items.length" description="暂无通知" />
+
+      <a-timeline v-else>
+        <a-timeline-item
           v-for="notice in noticeStore.items.slice(0, 5)"
           :key="notice.id"
-          :timestamp="notice.createTime"
-          placement="top"
+          color="blue"
+          :label="notice.createTime"
         >
-          <el-card shadow="never">
-            <div class="notice-title">{{ notice.title }}</div>
-            <div class="notice-content">{{ notice.content }}</div>
-          </el-card>
-        </el-timeline-item>
-      </el-timeline>
-    </section>
+          <div class="notice-item">
+            <strong>{{ notice.title }}</strong>
+            <p>{{ notice.content }}</p>
+          </div>
+        </a-timeline-item>
+      </a-timeline>
+    </div>
   </main>
 </template>
 
 <style scoped>
-.page {
-  padding: 24px;
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.page-header h1 {
-  margin: 0;
-  font-size: 22px;
+.empty-state {
+  margin-top: 20px;
 }
 
 .notice-panel {
-  margin-top: 28px;
+  margin-top: 16px;
 }
 
-.notice-panel h2 {
-  font-size: 17px;
+.section-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
 }
 
-.notice-title {
-  font-weight: 600;
+.notice-item strong {
+  color: #262626;
 }
 
-.notice-content {
-  color: #606266;
-  margin-top: 4px;
+.notice-item p {
+  margin: 4px 0 0;
+  color: #8c8c8c;
+  font-size: 13px;
 }
 </style>

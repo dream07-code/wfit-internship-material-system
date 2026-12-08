@@ -85,7 +85,7 @@ test('teacherCanOpenAuditQueue', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('账号').fill('teacher');
   await page.getByLabel('密码').fill('password');
-  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '登 录', exact: true }).click();
 
   await expect(page.getByRole('heading', { name: '材料审核' })).toBeVisible();
   await expect(page.getByText('待教师审核')).toBeVisible();

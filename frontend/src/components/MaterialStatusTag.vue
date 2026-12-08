@@ -7,7 +7,7 @@ defineProps<{
 </script>
 
 <template>
-  <el-tag :type="materialStatusType(status)" effect="light">
+  <a-tag class="status-cell" :color="materialStatusType(status)">
     {{ materialStatusText(status) }}
-  </el-tag>
+  </a-tag>
 </template>

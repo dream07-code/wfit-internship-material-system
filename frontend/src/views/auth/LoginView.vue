@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
 
@@ -11,7 +11,9 @@ const form = reactive({
   password: '',
 });
 const loading = ref(false);
-const isDemoMode = import.meta.env.VITE_DEMO_MODE === 'true';
+
+const errorMessage = computed(() => auth.error);
+const isDemoMode = import.meta.env.VITE_DEMO_MODE !== 'false';
 
 async function submit() {
   loading.value = true;
@@ -31,73 +33,222 @@ async function submit() {
 
 <template>
   <main class="login-page">
-    <el-card class="login-card">
-      <template #header>
-        <div class="login-title">毕业生实习材料管理系统</div>
-      </template>
-      <el-alert
-        v-if="isDemoMode"
-        type="warning"
-        title="演示环境"
-        description="当前为大创项目演示账号，可使用 student01 / teacher01 / college01 / admin01 登录。"
-        :closable="false"
-        class="demo-alert"
-      />
-      <el-form label-position="top" @submit.prevent="submit">
-        <el-form-item label="账号">
-          <el-input v-model="form.username" autocomplete="username" />
-        </el-form-item>
-        <el-form-item label="密码">
-          <el-input
-            v-model="form.password"
-            type="password"
-            show-password
-            autocomplete="current-password"
-          />
-        </el-form-item>
-        <el-alert
-          v-if="auth.error"
-          type="error"
-          :title="auth.error"
-          :closable="false"
-          class="login-error"
+    <section class="login-brand">
+      <div class="brand-top">
+        <div class="brand-school">潍坊理工学院</div>
+        <h1>毕业生实习<br />材料管理系统</h1>
+        <p>材料提交、多级审核、纸电归档、成绩评定与评优申报，在一个清晰的工作台完成。</p>
+      </div>
+      <div class="brand-bottom">2026 届实习管理 · 系统入口</div>
+    </section>
+
+    <section class="login-panel">
+      <div class="login-card">
+        <a-alert
+          v-if="isDemoMode"
+          type="warning"
+          message="演示环境"
+          description="可使用 student01 / teacher01 / college01 / admin01 登录"
+          show-icon
+          class="demo-alert"
         />
-        <el-button type="primary" native-type="submit" :loading="loading" class="login-button">
-          登录
-        </el-button>
-      </el-form>
-    </el-card>
+        <div class="login-heading">
+          <h2>欢迎回来</h2>
+          <p>请使用学校分配的账号登录</p>
+        </div>
+
+        <a-alert
+          v-if="errorMessage"
+          type="error"
+          :message="errorMessage"
+          show-icon
+          class="login-alert"
+        />
+
+        <a-form layout="vertical" @finish="submit">
+          <a-form-item label="账号" name="username" for="username">
+            <a-input
+              id="form_item_username"
+              aria-label="账号"
+              v-model:value="form.username"
+              size="large"
+              placeholder="请输入账号"
+              autocomplete="username"
+            />
+          </a-form-item>
+
+          <a-form-item label="密码" name="password" for="password">
+            <a-input-password
+              id="form_item_password"
+              aria-label="密码"
+              v-model:value="form.password"
+              size="large"
+              placeholder="请输入密码"
+              autocomplete="current-password"
+            />
+          </a-form-item>
+
+          <a-button
+            type="primary"
+            html-type="button"
+            @click="submit"
+            size="large"
+            block
+            :loading="loading"
+            :auto-insert-space="false"
+            class="login-button"
+          >
+            {{ '登录' }}
+          </a-button>
+        </a-form>
+
+        <div class="login-footer">
+          <span>忘记密码请联系学院管理员</span>
+          <span>演示账号见系统说明</span>
+        </div>
+      </div>
+    </section>
   </main>
 </template>
 
 <style scoped>
 .login-page {
-  min-height: 100vh;
+  min-height: calc(100vh - 56px);
+  display: grid;
+  grid-template-columns: minmax(360px, 1.05fr) minmax(420px, 1fr);
+  background: #f5f5f5;
+}
+
+.login-brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 64px 56px;
+  overflow: hidden;
+  color: #fff;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(22, 119, 255, .45), transparent 34%),
+    linear-gradient(145deg, #001529 0%, #002b57 58%, #003eb8 100%);
+}
+
+.login-brand::after {
+  content: '';
+  position: absolute;
+  right: -120px;
+  bottom: -150px;
+  width: 360px;
+  height: 360px;
+  border: 54px solid rgba(255, 255, 255, .08);
+  border-radius: 50%;
+}
+
+.brand-top,
+.brand-bottom {
+  position: relative;
+  z-index: 1;
+}
+
+.brand-school {
+  color: #91caff;
+  font-size: 13px;
+  letter-spacing: .18em;
+}
+
+.login-brand h1 {
+  margin: 18px 0 0;
+  font-size: clamp(34px, 4vw, 54px);
+  line-height: 1.18;
+  font-weight: 650;
+  letter-spacing: -.02em;
+}
+
+.login-brand p {
+  max-width: 520px;
+  margin: 22px 0 0;
+  color: #d6e4ff;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.brand-bottom {
+  color: #8ba3bd;
+  font-size: 13px;
+}
+
+.login-panel {
   display: grid;
   place-items: center;
-  background: #f5f7fa;
-  padding: 24px;
+  padding: 40px;
 }
 
 .login-card {
-  width: min(420px, 100%);
+  width: min(440px, 100%);
+  padding: 36px;
+  background: #fff;
+  border: 1px solid #f0f0f0;
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .08);
 }
 
-.login-title {
-  text-align: center;
-  font-size: 18px;
-  font-weight: 600;
+.login-heading {
+  margin-bottom: 24px;
+}
+
+.login-heading h2 {
+  margin: 0;
+  color: #262626;
+  font-size: 28px;
+  font-weight: 650;
+}
+
+.login-heading p {
+  margin: 8px 0 0;
+  color: #595959;
 }
 
 .demo-alert {
-  margin-bottom: 16px;
+  margin-bottom: 18px;
 }
 
-.login-error {
-  margin-bottom: 16px;
+.login-alert {
+  margin-bottom: 18px;
 }
 
 .login-button {
-  width: 100%;
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.login-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  color: #595959;
+  font-size: 12px;
+}
+
+@media (max-width: 860px) {
+  .login-page {
+    grid-template-columns: 1fr;
+  }
+
+  .login-brand {
+    min-height: 260px;
+    padding: 36px 24px;
+  }
+
+  .login-brand h1 {
+    font-size: 34px;
+  }
+
+  .login-panel {
+    padding: 24px 16px;
+  }
+
+  .login-card {
+    padding: 24px;
+  }
 }
 </style>

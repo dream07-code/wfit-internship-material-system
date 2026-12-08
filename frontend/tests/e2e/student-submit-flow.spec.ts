@@ -270,7 +270,7 @@ test('studentCanSubmitAndTeacherCanReturnMaterial', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('账号').fill('student');
   await page.getByLabel('密码').fill('password');
-  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '登 录', exact: true }).click();
 
   await expect(page.getByRole('heading', { name: '我的实习材料' })).toBeVisible();
   await page.getByRole('button', { name: '新建材料' }).click();
@@ -286,7 +286,7 @@ test('studentCanSubmitAndTeacherCanReturnMaterial', async ({ page }) => {
   await page.getByRole('button', { name: '退出登录' }).click();
   await page.getByLabel('账号').fill('teacher');
   await page.getByLabel('密码').fill('password');
-  await page.getByRole('button', { name: '登录', exact: true }).click();
+  await page.getByRole('button', { name: '登 录', exact: true }).click();
 
   await expect(page.getByRole('heading', { name: '材料审核' })).toBeVisible();
   await page.getByRole('button', { name: '退回' }).click();

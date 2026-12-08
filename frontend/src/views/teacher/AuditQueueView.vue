@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { AuditQueueItem, materialsApi, PageResult } from '../../api/materials';
 import MaterialStatusTag from '../../components/MaterialStatusTag.vue';
 
@@ -11,13 +11,21 @@ const page = ref<PageResult<AuditQueueItem>>({
 });
 const loading = ref(false);
 const selectedIds = ref<number[]>([]);
-const returnDialog = reactive({
-  visible: false,
-  submissionId: 0,
-  expectedVersion: 0,
-  reason: '',
-});
 const message = ref('');
+const messageType = ref<'success' | 'error'>('success');
+const returnModalOpen = ref(false);
+const returnReason = ref('');
+const returnTarget = ref<AuditQueueItem | null>(null);
+const submitting = ref(false);
+
+const columns = [
+  { title: '学生', dataIndex: 'studentName', width: 130 },
+  { title: '学号', dataIndex: 'studentNo', width: 130 },
+  { title: '材料类型', dataIndex: 'materialCode', width: 180 },
+  { title: '状态', dataIndex: 'status', width: 150 },
+  { title: '版本', dataIndex: 'expectedVersion', width: 80 },
+  { title: '操作', key: 'action', width: 170 },
+];
 
 async function load() {
   loading.value = true;
@@ -28,41 +36,58 @@ async function load() {
   }
 }
 
-async function approve(row: AuditQueueItem) {
-  await materialsApi.approve(row.submissionId, row.expectedVersion);
-  message.value = '已通过';
-  await load();
+function openReturn(row: AuditQueueItem) {
+  returnTarget.value = row;
+  returnReason.value = '';
+  returnModalOpen.value = true;
 }
 
-function openReturn(row: AuditQueueItem) {
-  returnDialog.submissionId = row.submissionId;
-  returnDialog.expectedVersion = row.expectedVersion;
-  returnDialog.reason = '';
-  returnDialog.visible = true;
+async function approve(row: AuditQueueItem) {
+  submitting.value = true;
+  try {
+    await materialsApi.approve(row.submissionId, row.expectedVersion);
+    messageType.value = 'success';
+    message.value = '已通过';
+    await load();
+  } catch (error) {
+    messageType.value = 'error';
+    message.value = error instanceof Error ? error.message : '操作失败';
+  } finally {
+    submitting.value = false;
+  }
 }
 
 async function confirmReturn() {
-  if (!returnDialog.reason.trim()) {
+  if (!returnTarget.value || !returnReason.value.trim()) {
+    messageType.value = 'error';
     message.value = '请填写退回意见';
     return;
   }
-  await materialsApi.returnSubmission(
-    returnDialog.submissionId,
-    returnDialog.expectedVersion,
-    returnDialog.reason.trim(),
-  );
-  const row = page.value.items.find(
-    item => item.submissionId === returnDialog.submissionId,
-  );
-  if (row) {
-    row.status = 'RETURNED_BY_TEACHER';
+  submitting.value = true;
+  try {
+    await materialsApi.returnSubmission(
+      returnTarget.value.submissionId,
+      returnTarget.value.expectedVersion,
+      returnReason.value.trim(),
+    );
+    messageType.value = 'success';
+    message.value = '已退回';
+    returnModalOpen.value = false;
+    const row = page.value.items.find(item => item.submissionId === returnTarget.value?.submissionId);
+    if (row) {
+      row.status = returnTarget.value?.submissionId === row.submissionId && row.status === 'PENDING_COLLEGE' ? 'RETURNED_BY_COLLEGE' : 'RETURNED_BY_TEACHER';
+    }
+  } catch (error) {
+    messageType.value = 'error';
+    message.value = error instanceof Error ? error.message : '退回失败';
+  } finally {
+    submitting.value = false;
   }
-  returnDialog.visible = false;
-  message.value = '已退回';
 }
 
 async function batchApprove() {
   if (!selectedIds.value.length) {
+    messageType.value = 'error';
     message.value = '请先选择记录';
     return;
   }
@@ -73,91 +98,113 @@ async function batchApprove() {
       expectedVersion: row?.expectedVersion ?? 0,
     };
   });
-  const result = await materialsApi.batchApprove(items);
-  message.value = result.failures.length
-    ? `批量通过完成，失败 ${result.failures.length} 条`
-    : '批量通过完成';
-  selectedIds.value = [];
-  await load();
+  submitting.value = true;
+  try {
+    const result = await materialsApi.batchApprove(items);
+    messageType.value = result.failures.length ? 'error' : 'success';
+    message.value = result.failures.length
+      ? `批量通过完成，失败 ${result.failures.length} 条`
+      : '批量通过完成';
+    selectedIds.value = [];
+    await load();
+  } catch (error) {
+    messageType.value = 'error';
+    message.value = error instanceof Error ? error.message : '批量操作失败';
+  } finally {
+    submitting.value = false;
+  }
 }
 
 onMounted(load);
 </script>
 
 <template>
-  <main class="page">
-    <div class="page-header">
-      <h1>材料审核</h1>
-      <el-button type="primary" :disabled="!selectedIds.length" @click="batchApprove">
-        批量通过
-      </el-button>
+  <main class="page-container">
+    <div class="toolbar">
+      <div>
+        <h1 class="page-title">材料审核</h1>
+        <p class="page-subtitle">审核所带学生提交的实习材料</p>
+      </div>
+      <div class="toolbar-actions">
+        <a-button :disabled="!selectedIds.length" :loading="submitting" @click="batchApprove">
+          批量通过
+        </a-button>
+        <a-button type="primary" @click="load">刷新</a-button>
+      </div>
     </div>
 
-    <el-alert v-if="message" :title="message" type="success" :closable="false" class="message" />
+    <a-alert
+      v-if="message"
+      :type="messageType"
+      :message="message"
+      show-icon
+      class="page-alert"
+    />
 
-    <el-table
-      v-loading="loading"
-      :data="page.items"
-      border
-      @selection-change="rows => selectedIds = rows.map(row => row.submissionId)"
+    <div class="content-card">
+      <a-table
+        :columns="columns"
+        :data-source="page.items"
+        :loading="loading"
+        row-key="submissionId"
+        :pagination="false"
+        scroll-x="820"
+        :row-selection="{
+          selectedRowKeys: selectedIds,
+          onChange: (keys: (string | number)[]) => selectedIds = keys.map(Number),
+        }"
+      >
+        <template #bodyCell="{ column, record }">
+          <template v-if="column.key === 'action'">
+            <a-button type="link" size="small" @click="approve(record)">通过</a-button>
+            <a-button type="link" danger size="small" @click="openReturn(record)">退回</a-button>
+          </template>
+          <template v-else-if="column.dataIndex === 'status'">
+            <MaterialStatusTag :status="record.status" />
+          </template>
+          <template v-else-if="column.dataIndex === 'materialCode'">
+            <span class="mono">{{ record.materialCode }}</span>
+          </template>
+        </template>
+      </a-table>
+
+      <a-empty
+        v-if="!loading && !page.items.length"
+        description="暂无待审核材料"
+        class="empty-state"
+      />
+    </div>
+
+    <a-modal
+      v-model:open="returnModalOpen"
+      title="退回材料"
+      ok-text="确认退回"
+      cancel-text="取消"
+      :confirm-loading="submitting"
+      @ok="confirmReturn"
+      @cancel="returnModalOpen = false"
     >
-      <el-table-column type="selection" width="48" />
-      <el-table-column prop="studentName" label="学生" min-width="120" />
-      <el-table-column prop="studentNo" label="学号" width="120" />
-      <el-table-column prop="materialCode" label="材料类型" min-width="160" />
-      <el-table-column label="状态" width="140">
-        <template #default="{ row }">
-          <MaterialStatusTag :status="row.status" />
-        </template>
-      </el-table-column>
-      <el-table-column prop="expectedVersion" label="版本" width="80" />
-      <el-table-column label="操作" width="160">
-        <template #default="{ row }">
-          <el-button link type="primary" @click="approve(row)">通过</el-button>
-          <el-button link type="danger" @click="openReturn(row)">退回</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-
-    <el-dialog v-model="returnDialog.visible" title="退回材料" width="480px">
-      <el-form label-position="top">
-        <el-form-item label="退回意见">
-          <el-input
-            v-model="returnDialog.reason"
-            type="textarea"
-            :rows="4"
+      <a-form layout="vertical">
+        <a-form-item label="退回意见" required>
+          <a-textarea
+            aria-label="退回意见"
+            v-model:value="returnReason"
+            :rows="5"
             placeholder="请填写需要学生修改的具体内容"
           />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="returnDialog.visible = false">取消</el-button>
-        <el-button type="primary" @click="confirmReturn">确认退回</el-button>
-      </template>
-    </el-dialog>
+        </a-form-item>
+      </a-form>
+    </a-modal>
   </main>
 </template>
 
+
 <style scoped>
-.page {
-  padding: 24px;
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-}
-
-.page-header h1 {
-  margin: 0;
-  font-size: 22px;
-}
-
-.message {
+.page-alert {
   margin-bottom: 16px;
+}
+
+.empty-state {
+  margin-top: 20px;
 }
 </style>

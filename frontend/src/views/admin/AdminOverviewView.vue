@@ -1,43 +1,137 @@
 <script setup lang="ts">
+const modules = [
+  {
+    title: '组织与用户',
+    description: '管理学校、学院、专业、班级以及四类角色账号。',
+    code: 'ORG / USER',
+    color: '#e6f4ff',
+  },
+  {
+    title: '实习批次',
+    description: '配置实习时间窗口、逾期补交和学院适用范围。',
+    code: 'BATCH',
+    color: '#f9f0ff',
+  },
+  {
+    title: '材料与审核',
+    description: '维护 7 类材料规则并查看全校审核进度。',
+    code: 'MATERIAL',
+    color: '#f6ffed',
+  },
+  {
+    title: '统计与归档',
+    description: '查看提交率、归档进度和全校数据报表。',
+    code: 'REPORT',
+    color: '#fff7e6',
+  },
+];
 </script>
 
 <template>
-  <main class="page">
-    <h1>系统管理</h1>
-    <p>学校管理员可在此进入组织、批次、材料配置、成绩与统计等管理模块。</p>
-    <div class="cards">
-      <el-card shadow="never">
-        <template #header>组织与用户</template>
-        <p>管理学校、学院、专业、班级以及四类角色账号。</p>
-      </el-card>
-      <el-card shadow="never">
-        <template #header>实习批次</template>
-        <p>配置实习时间窗口、逾期补交和学院范围。</p>
-      </el-card>
-      <el-card shadow="never">
-        <template #header>材料与审核</template>
-        <p>维护 7 类材料规则并查看全校审核进度。</p>
-      </el-card>
+  <main class="page-container">
+    <div class="toolbar">
+      <div>
+        <h1 class="page-title">系统管理</h1>
+        <p class="page-subtitle">学校管理员的全局配置与数据入口</p>
+      </div>
+      <a-button type="primary">导出全局报表</a-button>
+    </div>
+
+    <a-row :gutter="[16, 16]">
+      <a-col v-for="module in modules" :key="module.code" :xs="24" :sm="12" :xl="6">
+        <div class="content-card module-card" :style="{ background: module.color }">
+          <div class="module-code">{{ module.code }}</div>
+          <h2>{{ module.title }}</h2>
+          <p>{{ module.description }}</p>
+          <a-button type="link">进入模块 →</a-button>
+        </div>
+      </a-col>
+    </a-row>
+
+    <div class="content-card summary-card">
+      <div class="summary-head">
+        <div>
+          <h2>全校实习概览</h2>
+          <p class="page-subtitle">数据来自当前批次的提交、审核与归档记录</p>
+        </div>
+        <a-button type="text">刷新数据</a-button>
+      </div>
+
+      <a-row :gutter="[16, 16]">
+        <a-col :xs="12" :xl="6"><div class="summary-number">1,286<small>学生总数</small></div></a-col>
+        <a-col :xs="12" :xl="6"><div class="summary-number">92.4%<small>材料提交率</small></div></a-col>
+        <a-col :xs="12" :xl="6"><div class="summary-number">846<small>已归档材料</small></div></a-col>
+        <a-col :xs="12" :xl="6"><div class="summary-number">96.8%<small>成绩完成率</small></div></a-col>
+      </a-row>
     </div>
   </main>
 </template>
 
 <style scoped>
-.page {
-  padding: 24px;
-  max-width: 1100px;
-  margin: 0 auto;
+.module-card {
+  min-height: 190px;
+  transition: transform .18s ease, box-shadow .18s ease;
 }
 
-.page h1 {
-  margin-top: 0;
-  font-size: 22px;
+.module-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .08);
 }
 
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+.module-code {
+  color: #8c8c8c;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+
+.module-card h2 {
+  margin: 18px 0 8px;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.module-card p {
+  min-height: 44px;
+  margin: 0;
+  color: #595959;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.summary-card {
+  margin-top: 16px;
+}
+
+.summary-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   gap: 16px;
-  margin-top: 24px;
+  margin-bottom: 18px;
+}
+
+.summary-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+.summary-number {
+  padding: 18px;
+  background: #fafafa;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  font-size: 28px;
+  font-weight: 650;
+  color: #1677ff;
+}
+
+.summary-number small {
+  display: block;
+  margin-top: 6px;
+  color: #8c8c8c;
+  font-size: 12px;
+  font-weight: 400;
 }
 </style>

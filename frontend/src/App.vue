@@ -1,60 +1,173 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import zhCN from 'ant-design-vue/es/locale/zh_CN';
+import { useRoute, useRouter } from 'vue-router';
 import { clearTokens } from './api/http';
+import { useAuthStore } from './stores/auth';
+
+const route = useRoute();
+const router = useRouter();
+const auth = useAuthStore();
+
+const activeKey = computed(() => {
+  if (route.path.startsWith('/student/materials')) return 'student-materials';
+  if (route.path.startsWith('/teacher/materials')) return 'teacher-patrol';
+  if (route.path.startsWith('/teacher/audits')) return 'teacher-audits';
+  if (route.path.startsWith('/college/audits')) return 'college-audits';
+  if (route.path.startsWith('/admin/overview')) return 'admin-overview';
+  return '';
+});
 
 function logout() {
+  auth.logout();
   clearTokens();
-  window.location.href = '/login';
+  router.push('/login');
 }
 </script>
 
 <template>
-  <div class="app">
-    <header class="app-header">
-      <div class="app-title">毕业生实习材料管理系统</div>
-      <nav class="app-nav">
-        <a href="/student/materials">我的材料</a>
-        <a href="/teacher/materials/new">巡视记录</a>
-        <a href="/teacher/audits">材料审核</a>
-        <a href="/college/audits">学院复核</a>
-        <el-button link type="primary" @click="logout">退出登录</el-button>
-      </nav>
-    </header>
-    <router-view />
-  </div>
+  <a-config-provider :locale="zhCN">
+  <a-layout class="app-shell">
+    <a-layout-header class="app-header">
+      <div class="header-brand">
+        <div class="brand-mark">潍理工</div>
+        <div class="brand-copy">
+          <strong>毕业生实习材料管理系统</strong>
+          <span>毕业生实习全流程管理</span>
+        </div>
+      </div>
+
+      <a-menu
+        :selected-keys="[activeKey]"
+        mode="horizontal"
+        theme="dark"
+        class="header-menu"
+      >
+        <a-menu-item key="student-materials" @click="router.push('/student/materials')">
+          我的材料
+        </a-menu-item>
+        <a-menu-item key="teacher-patrol" @click="router.push('/teacher/materials/new')">
+          巡视记录
+        </a-menu-item>
+        <a-menu-item key="teacher-audits" @click="router.push('/teacher/audits')">
+          材料审核
+        </a-menu-item>
+        <a-menu-item key="college-audits" @click="router.push('/college/audits')">
+          学院复核
+        </a-menu-item>
+        <a-menu-item key="admin-overview" @click="router.push('/admin/overview')">
+          系统管理
+        </a-menu-item>
+      </a-menu>
+
+      <a-button type="text" class="logout-button" @click="logout">退出登录</a-button>
+    </a-layout-header>
+
+    <a-layout-content class="app-content">
+      <router-view />
+    </a-layout-content>
+  </a-layout>
+  </a-config-provider>
 </template>
 
 <style scoped>
-.app {
+.app-shell {
   min-height: 100vh;
-  background: #f5f7fa;
+  background: #f5f5f5;
 }
 
 .app-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 14px 24px;
-  background: #fff;
-  border-bottom: 1px solid #e4e7ed;
-}
-
-.app-title {
-  font-size: 17px;
-  font-weight: 600;
-}
-
-.app-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 20px;
+  height: 56px;
+  line-height: 56px;
+  padding: 0 24px;
+  background: #001529;
 }
 
-.app-nav a {
-  color: #606266;
-  text-decoration: none;
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 250px;
 }
 
-.app-nav a:hover {
-  color: #409eff;
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 34px;
+  border-radius: 6px;
+  background: #0958d9;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.brand-copy {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.brand-copy strong {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.brand-copy span {
+  color: #8ba3bd;
+  font-size: 11px;
+}
+
+.header-menu {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border-bottom: none !important;
+}
+
+.header-menu :deep(.ant-menu-item),
+.header-menu :deep(.ant-menu-submenu-title) {
+  margin-top: 0 !important;
+}
+
+.logout-button {
+  color: #b7c4d6 !important;
+}
+
+.app-content {
+  min-height: calc(100vh - 56px);
+}
+
+@media (max-width: 900px) {
+  .app-header {
+    height: auto;
+    line-height: normal;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .header-brand {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .header-menu {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .logout-button {
+    position: absolute;
+    right: 12px;
+    top: 10px;
+  }
 }
 </style>

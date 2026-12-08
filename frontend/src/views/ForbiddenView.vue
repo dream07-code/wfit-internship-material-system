@@ -1,20 +1,28 @@
 <script setup lang="ts">
+import { useRouter } from 'vue-router';
+
+const router = useRouter();
 </script>
 
 <template>
-  <main class="forbidden">
-    <el-result icon="warning" title="没有访问权限" sub-title="当前账号无法访问该页面">
+  <main class="forbidden-page">
+    <a-result
+      status="403"
+      title="没有访问权限"
+      sub-title="当前账号无法访问该页面"
+    >
       <template #extra>
-        <el-button type="primary" @click="$router.push('/')">返回首页</el-button>
+        <a-button type="primary" @click="router.push('/')">返回首页</a-button>
       </template>
-    </el-result>
+    </a-result>
   </main>
 </template>
 
 <style scoped>
-.forbidden {
-  min-height: 60vh;
+.forbidden-page {
+  min-height: calc(100vh - 56px);
   display: grid;
   place-items: center;
+  padding: 24px;
 }
 </style>
