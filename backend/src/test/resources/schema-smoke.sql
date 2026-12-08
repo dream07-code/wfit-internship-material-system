@@ -1,0 +1,10 @@
+-- Core tables asserted by DatabaseMigrationTest.
+sys_user
+sys_role
+sys_dept
+intern_batch
+material_type_config
+material_submission
+material_version
+material_file
+material_audit_log
