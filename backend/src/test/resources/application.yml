@@ -16,3 +16,7 @@ app:
     secret: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
     access-ttl-minutes: 30
     refresh-ttl-days: 7
+  file:
+    base-dir: target/test-files
+    allowed-extensions: .pdf,.doc,.docx,.jpg,.jpeg,.png
+    max-size-bytes: 1048576

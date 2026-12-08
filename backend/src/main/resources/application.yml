@@ -18,3 +18,7 @@ app:
     secret: ${JWT_SECRET:}
     access-ttl-minutes: ${JWT_ACCESS_TTL_MINUTES:30}
     refresh-ttl-days: ${JWT_REFRESH_TTL_DAYS:7}
+  file:
+    base-dir: ${FILE_BASE_DIR:data/files}
+    allowed-extensions: ${FILE_ALLOWED_EXTENSIONS:.pdf,.doc,.docx,.jpg,.jpeg,.png}
+    max-size-bytes: ${FILE_MAX_SIZE_BYTES:10485760}

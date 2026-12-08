@@ -1,7 +1,9 @@
 package cn.wfit.internship.material;
 
 import cn.wfit.internship.material.dto.MaterialTypeConfigDto;
+import org.springframework.stereotype.Component;
 
+@Component
 public class SubmissionStateMachine {
 
     public boolean canTransition(SubmissionState from, SubmissionState to,
