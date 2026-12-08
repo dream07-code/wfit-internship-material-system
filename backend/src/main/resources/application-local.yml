@@ -1,0 +1,29 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:local;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  flyway:
+    enabled: true
+  hikari:
+    maximum-pool-size: 100
+    minimum-idle: 20
+    connection-timeout: 10000
+
+app:
+  jwt:
+    secret: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    access-ttl-minutes: 30
+    refresh-ttl-days: 7
+  file:
+    base-dir: target/local-files
+    allowed-extensions: .pdf,.doc,.docx,.jpg,.jpeg,.png
+    max-size-bytes: 10485760
+
+server:
+  tomcat:
+    threads:
+      max: 400
+    max-connections: 1000
+    accept-count: 200

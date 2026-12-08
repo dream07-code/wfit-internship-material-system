@@ -78,3 +78,32 @@ npm run test:e2e
 ```
 
 脚本会清理演示业务数据并重建演示角色、组织和批次；重启启用 `demo` 配置的后端后，会自动恢复演示账号和样例提交记录。
+
+## 文档
+
+- 设计规格: `docs/superpowers/specs/2026-12-08-internship-material-system-design.md`
+- 第一阶段测试报告: `docs/test/phase-1-test-report.md`
+- 部署运维手册: `docs/operations/phase-1-deployment.md`
+- OpenAPI 文档: `docs/api/openapi.json`
+- 实施计划: `docs/superpowers/plans/2026-12-08-foundation-and-material-workflow.md`
+
+## 本地 H2 演示启动
+
+不依赖 MySQL 时，可使用本地 H2 配置启动后端:
+
+```powershell
+cd backend
+./mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local,demo" "-Dspring-boot.run.useTestClasspath=true"
+```
+
+再启动前端 `npm run dev`，访问 `http://localhost:5173`。
+
+## 性能测试
+
+安装 k6 后，在后端 `local,demo` 配置运行:
+
+```powershell
+k6 run --env BASE_URL=http://127.0.0.1:8080 tests/performance/material-flow.js
+```
+
+脚本默认使用 500 个虚拟用户持续 30 秒，阈值为 P95 ≤ 1500 ms 且错误率 < 1%。
