@@ -208,6 +208,94 @@ public class SubmissionService {
         return find(submissionId);
     }
 
+    public cn.wfit.internship.common.api.PageResponse<SubmissionResponse> list(
+            int page,
+            int pageSize,
+            CurrentUser currentUser
+    ) {
+        int safePage = Math.max(page, 1);
+        int safeSize = Math.min(Math.max(pageSize, 1), 200);
+
+        String scopeSql;
+        Object[] scopeArgs;
+        switch (currentUser.primaryRole()) {
+            case "STUDENT" -> {
+                scopeSql = " AND s.student_id = ?";
+                scopeArgs = new Object[]{currentUser.id()};
+            }
+            case "TEACHER" -> {
+                scopeSql = """
+                        AND EXISTS (
+                            SELECT 1 FROM intern_teacher_student ts
+                            WHERE ts.student_id = s.student_id AND ts.teacher_id = ?
+                              AND ts.is_deleted = 0
+                        )
+                        """;
+                scopeArgs = new Object[]{currentUser.id()};
+            }
+            case "COLLEGE_ADMIN" -> {
+                scopeSql = " AND u.dept_id = ?";
+                scopeArgs = new Object[]{currentUser.managedDeptId()};
+            }
+            case "SCHOOL_ADMIN" -> {
+                scopeSql = "";
+                scopeArgs = new Object[]{};
+            }
+            default -> throw new AppException(ApiResponse.FORBIDDEN,
+                    "current role cannot view submissions");
+        }
+
+        Long total = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*)
+                FROM material_submission s
+                JOIN sys_user u ON u.id = s.student_id AND u.is_deleted = 0
+                WHERE s.is_deleted = 0
+                """ + scopeSql,
+                Long.class,
+                scopeArgs
+        );
+
+        Object[] listArgs = new Object[scopeArgs.length + 2];
+        System.arraycopy(scopeArgs, 0, listArgs, 0, scopeArgs.length);
+        listArgs[scopeArgs.length] = safeSize;
+        listArgs[scopeArgs.length + 1] = (safePage - 1) * safeSize;
+
+        List<SubmissionResponse> items = jdbcTemplate.query(
+                """
+                SELECT s.id, s.batch_id, b.batch_code, s.student_id, s.material_type_id,
+                       m.material_code, s.content_json, s.status, s.current_version_no,
+                       s.attachment_file_ids, s.submitted_at, s.rule_snapshot
+                FROM material_submission s
+                JOIN sys_user u ON u.id = s.student_id AND u.is_deleted = 0
+                LEFT JOIN intern_batch b ON b.id = s.batch_id AND b.is_deleted = 0
+                LEFT JOIN material_type_config m ON m.id = s.material_type_id AND m.is_deleted = 0
+                WHERE s.is_deleted = 0
+                """ + scopeSql + """
+                ORDER BY s.update_time DESC, s.id DESC
+                LIMIT ? OFFSET ?
+                """,
+                (rs, rowNum) -> new SubmissionResponse(
+                        rs.getLong("id"),
+                        rs.getLong("batch_id"),
+                        rs.getString("batch_code"),
+                        rs.getLong("student_id"),
+                        rs.getLong("material_type_id"),
+                        rs.getString("material_code"),
+                        rs.getString("content_json"),
+                        rs.getString("status"),
+                        rs.getInt("current_version_no"),
+                        rs.getString("attachment_file_ids"),
+                        rs.getTimestamp("submitted_at") == null
+                                ? null
+                                : rs.getTimestamp("submitted_at").toLocalDateTime(),
+                        rs.getString("rule_snapshot")
+                ),
+                listArgs
+        );
+        return cn.wfit.internship.common.api.PageResponse.of(
+                items, total == null ? 0 : total, safePage, safeSize);
+    }
     public List<SubmissionVersionResponse> versions(Long submissionId, CurrentUser currentUser) {
         SubmissionRow row = findRaw(submissionId);
         dataScopeGuard.assertStudentAccess(currentUser, row.studentId());

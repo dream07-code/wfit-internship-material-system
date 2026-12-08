@@ -2,6 +2,7 @@ package cn.wfit.internship.material;
 
 import cn.wfit.internship.auth.CurrentUser;
 import cn.wfit.internship.common.api.ApiResponse;
+import cn.wfit.internship.common.api.PageResponse;
 import cn.wfit.internship.material.dto.SubmissionCreateRequest;
 import cn.wfit.internship.material.dto.SubmissionResponse;
 import cn.wfit.internship.material.dto.SubmissionUpdateRequest;
@@ -27,6 +28,14 @@ public class SubmissionController {
         this.submissionService = submissionService;
     }
 
+    @GetMapping
+    public ApiResponse<PageResponse<SubmissionResponse>> list(
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "1") int page,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "20") int pageSize,
+            @AuthenticationPrincipal CurrentUser currentUser
+    ) {
+        return ApiResponse.success(submissionService.list(page, pageSize, currentUser));
+    }
     @PostMapping
     public ApiResponse<SubmissionResponse> create(
             @RequestBody SubmissionCreateRequest request,
