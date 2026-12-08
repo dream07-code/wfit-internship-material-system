@@ -2,6 +2,7 @@ package cn.wfit.internship.system;
 
 import cn.wfit.internship.auth.CurrentUser;
 import cn.wfit.internship.common.api.ApiResponse;
+import cn.wfit.internship.common.audit.OperationLogService;
 import cn.wfit.internship.system.dto.DeptCreateRequest;
 import cn.wfit.internship.system.dto.DeptResponse;
 import cn.wfit.internship.system.dto.DeptUpdateRequest;
@@ -23,9 +24,11 @@ import java.util.List;
 public class DeptController {
 
     private final DeptService deptService;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
 
-    public DeptController(DeptService deptService) {
+    public DeptController(DeptService deptService, org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
         this.deptService = deptService;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @GetMapping
@@ -39,7 +42,9 @@ public class DeptController {
             @Valid @RequestBody DeptCreateRequest request,
             @AuthenticationPrincipal CurrentUser currentUser
     ) {
-        return ApiResponse.success(deptService.create(request, currentUser));
+        DeptResponse created = deptService.create(request, currentUser);
+        OperationLogService.record(jdbcTemplate, currentUser.id(), "DEPT_CREATE", "DEPT", created.id(), null, request);
+        return ApiResponse.success(created);
     }
 
     @PutMapping("/{id}")
@@ -49,6 +54,9 @@ public class DeptController {
             @Valid @RequestBody DeptUpdateRequest request,
             @AuthenticationPrincipal CurrentUser currentUser
     ) {
-        return ApiResponse.success(deptService.update(id, request, currentUser));
+        DeptResponse existing = deptService.findResponse(id);
+        DeptResponse updated = deptService.update(id, request, currentUser);
+        OperationLogService.record(jdbcTemplate, currentUser.id(), "DEPT_UPDATE", "DEPT", id, existing, request);
+        return ApiResponse.success(updated);
     }
 }

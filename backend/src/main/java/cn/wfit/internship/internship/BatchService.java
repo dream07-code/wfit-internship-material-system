@@ -3,6 +3,7 @@ package cn.wfit.internship.internship;
 import cn.wfit.internship.auth.CurrentUser;
 import cn.wfit.internship.common.api.ApiResponse;
 import cn.wfit.internship.common.api.PageResponse;
+import cn.wfit.internship.common.audit.OperationLogService;
 import cn.wfit.internship.common.exception.AppException;
 import cn.wfit.internship.internship.dto.BatchCreateRequest;
 import cn.wfit.internship.internship.dto.BatchResponse;
@@ -70,6 +71,8 @@ public class BatchService {
                 Long.class,
                 request.batchCode()
         );
+        cn.wfit.internship.common.audit.OperationLogService.record(
+                jdbcTemplate, currentUser.id(), "BATCH_CREATE", "BATCH", batchId, null, request);
         return find(batchId);
     }
 
@@ -112,6 +115,8 @@ public class BatchService {
                 currentUser.id(),
                 batchId
         );
+        OperationLogService.record(
+                jdbcTemplate, currentUser.id(), "BATCH_UPDATE", "BATCH", batchId, existing, request);
         return find(batchId);
     }
 

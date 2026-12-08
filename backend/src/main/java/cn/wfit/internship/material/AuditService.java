@@ -8,6 +8,7 @@ import cn.wfit.internship.common.exception.AppException;
 import cn.wfit.internship.material.dto.AuditDecisionRequest;
 import cn.wfit.internship.material.dto.AuditQueueResponse;
 import cn.wfit.internship.material.dto.BatchAuditFailure;
+import cn.wfit.internship.material.dto.BatchAuditItem;
 import cn.wfit.internship.material.dto.BatchAuditRequest;
 import cn.wfit.internship.material.dto.BatchAuditResponse;
 import cn.wfit.internship.material.dto.MaterialTypeConfigDto;
@@ -174,7 +175,7 @@ public class AuditService {
                     "submission cannot be returned from current status");
         };
 
-        updateStatus(submissionId, to, currentUser);
+        updateStatus(submissionId, from, to, request.expectedVersion(), currentUser);
         insertAuditLog(submission, from, to, "RETURN", request.reason(), currentUser);
         noticeService.create(
                 submission.studentId(),
@@ -190,31 +191,53 @@ public class AuditService {
     }
 
     public BatchAuditResponse batchApprove(BatchAuditRequest request, CurrentUser currentUser) {
-        if (request.submissionIds() == null || request.submissionIds().isEmpty()) {
+        if (request.items() == null || request.items().isEmpty()) {
             throw new AppException(ApiResponse.BUSINESS_RULE_VIOLATION,
-                    "submissionIds is required");
+                    "items is required");
+        }
+
+        List<BatchAuditFailure> validationFailures = new ArrayList<>();
+        List<Long> approvableIds = new ArrayList<>();
+        for (BatchAuditItem item : request.items()) {
+            try {
+                SubmissionResponse submission = submissionService.find(item.submissionId());
+                assertAuditor(submission, currentUser);
+                assertExpectedVersion(submission, item.expectedVersion());
+                SubmissionState from = SubmissionState.valueOf(submission.status());
+                MaterialTypeConfigDto config = deserializeRule(submission.ruleSnapshot());
+                SubmissionState to = determineTarget(from, config);
+                if (!stateMachine.canTransition(from, to, config)) {
+                    throw new AppException(ApiResponse.CONFLICT,
+                            "invalid submission state transition");
+                }
+                approvableIds.add(item.submissionId());
+            } catch (AppException exception) {
+                validationFailures.add(new BatchAuditFailure(item.submissionId(), exception.getMessage()));
+            }
+        }
+
+        if (!validationFailures.isEmpty()) {
+            return new BatchAuditResponse(List.of(), validationFailures);
         }
 
         List<Long> approvedIds = new ArrayList<>();
-        List<BatchAuditFailure> failures = new ArrayList<>();
         try {
             transactionTemplate.execute(status -> {
-                for (Long submissionId : request.submissionIds()) {
-                    try {
-                        approveInternal(submissionId,
-                                new AuditDecisionRequest(request.expectedVersion(), null),
-                                currentUser);
-                        approvedIds.add(submissionId);
-                    } catch (AppException exception) {
-                        failures.add(new BatchAuditFailure(submissionId, exception.getMessage()));
-                        status.setRollbackOnly();
-                        throw new BatchAuditException(failures);
-                    }
+                for (Long submissionId : approvableIds) {
+                    BatchAuditItem item = request.items().stream()
+                            .filter(candidate -> submissionId.equals(candidate.submissionId()))
+                            .findFirst()
+                            .orElseThrow();
+                    approveInternal(submissionId,
+                            new AuditDecisionRequest(item.expectedVersion(), null),
+                            currentUser);
+                    approvedIds.add(submissionId);
                 }
                 return null;
             });
-        } catch (BatchAuditException exception) {
-            return new BatchAuditResponse(List.of(), exception.failures());
+        } catch (AppException exception) {
+            return new BatchAuditResponse(List.of(),
+                    List.of(new BatchAuditFailure(null, exception.getMessage())));
         }
         return new BatchAuditResponse(approvedIds, List.of());
     }
@@ -232,7 +255,7 @@ public class AuditService {
             throw new AppException(ApiResponse.CONFLICT, "invalid submission state transition");
         }
 
-        updateStatus(submissionId, to, currentUser);
+        updateStatus(submissionId, from, to, request.expectedVersion(), currentUser);
         insertAuditLog(submission, from, to, "APPROVE",
                 request.reason() == null ? "" : request.reason().trim(), currentUser);
         notifyNextReviewers(submission, to, currentUser);
@@ -291,17 +314,24 @@ public class AuditService {
         };
     }
 
-    private void updateStatus(Long submissionId, SubmissionState to, CurrentUser currentUser) {
-        jdbcTemplate.update(
+    private void updateStatus(Long submissionId, SubmissionState from, SubmissionState to,
+                              long expectedVersion, CurrentUser currentUser) {
+        int updated = jdbcTemplate.update(
                 """
                 UPDATE material_submission
                 SET status = ?, update_time = CURRENT_TIMESTAMP, updated_by = ?
                 WHERE id = ? AND is_deleted = 0
+                  AND status = ? AND current_version_no = ?
                 """,
                 to.name(),
                 currentUser.id(),
-                submissionId
+                submissionId,
+                from.name(),
+                expectedVersion
         );
+        if (updated != 1) {
+            throw new AppException(ApiResponse.CONFLICT, "submission version has changed");
+        }
     }
 
     private void insertAuditLog(SubmissionResponse submission, SubmissionState from,

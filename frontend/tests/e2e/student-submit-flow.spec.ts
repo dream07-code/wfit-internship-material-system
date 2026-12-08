@@ -48,6 +48,47 @@ test('studentCanSubmitAndTeacherCanReturnMaterial', async ({ page }) => {
     });
   });
 
+  await page.route('**/api/v1/batches**', async route => {
+    await route.fulfill({
+      json: {
+        code: 0,
+        message: 'success',
+        data: {
+          items: [{
+            id: 1,
+            batchCode: 'DEMO',
+            batchName: '演示批次',
+            status: 'OPEN',
+            openAt: '2026-01-01 00:00:00',
+            closeAt: '2026-12-31 23:59:59',
+          }],
+          total: 1,
+          page: 1,
+          pageSize: 20,
+        },
+      },
+    });
+  });
+
+  await page.route('**/api/v1/material-types**', async route => {
+    await route.fulfill({
+      json: {
+        code: 0,
+        message: 'success',
+        data: {
+          items: [{
+            id: 1,
+            materialCode: 'INTERNSHIP_MANUAL',
+            materialName: '实习手册',
+            submitterRole: 'STUDENT',
+          }],
+          total: 1,
+          page: 1,
+          pageSize: 50,
+        },
+      },
+    });
+  });
   await page.route('**/api/v1/submissions**', async route => {
     if (route.request().method() === 'POST') {
       await route.fulfill({

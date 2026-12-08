@@ -46,27 +46,48 @@ class FileUploadSecurityIntegrationTest {
     void seedUsers() {
         cleanup();
         Long studentRole = ensureRole("STUDENT", "实习生");
+        Long teacherRole = ensureRole("TEACHER", "指导教师");
         insertUser(9401L, "file-owner", studentRole);
         insertUser(9402L, "file-other", studentRole);
+        insertUser(9403L, "file-teacher", teacherRole);
+        jdbcTemplate.update(
+                """
+                INSERT INTO intern_teacher_student
+                    (teacher_id, student_id, batch_id, assigned_at, create_time, update_time, is_deleted, version)
+                VALUES (9403, 9401, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0, 0)
+                """
+        );
     }
 
     @AfterEach
     void cleanup() {
-        jdbcTemplate.update("DELETE FROM material_file WHERE uploader_id IN (9401, 9402)");
-        jdbcTemplate.update("DELETE FROM sys_user_role WHERE user_id IN (9401, 9402)");
-        jdbcTemplate.update("DELETE FROM sys_user WHERE id IN (9401, 9402)");
-        jdbcTemplate.update("DELETE FROM sys_role WHERE role_code = 'STUDENT' AND NOT EXISTS (SELECT 1 FROM sys_user_role WHERE sys_user_role.role_id = sys_role.id)");
+        jdbcTemplate.update("DELETE FROM intern_teacher_student WHERE teacher_id = 9403");
+        jdbcTemplate.update("DELETE FROM material_file WHERE uploader_id IN (9401, 9402, 9403)");
+        jdbcTemplate.update("DELETE FROM sys_user_role WHERE user_id IN (9401, 9402, 9403)");
+        jdbcTemplate.update("DELETE FROM sys_user WHERE id IN (9401, 9402, 9403)");
+        jdbcTemplate.update("DELETE FROM sys_role WHERE role_code IN ('STUDENT', 'TEACHER') AND NOT EXISTS (SELECT 1 FROM sys_user_role WHERE sys_user_role.role_id = sys_role.id)");
     }
 
     @Test
     void dangerousOrMismatchedFilesAreRejected() throws Exception {
         String ownerToken = login("file-owner");
 
-        uploadExpectingRejection(ownerToken, "malware.exe", "MZ-not-an-executable");
-        uploadExpectingRejection(ownerToken, "script.sh", "#!/bin/sh\necho hi");
-        uploadExpectingRejection(ownerToken, "mismatch.pdf", "this is not a pdf");
+        uploadExpectingRejection(ownerToken, "malware.exe", "MZ-not-an-executable", "application/octet-stream");
+        uploadExpectingRejection(ownerToken, "script.sh", "#!/bin/sh\necho hi", "text/x-shellscript");
+        uploadExpectingRejection(ownerToken, "mismatch.pdf", "this is not a pdf", "application/pdf");
         uploadExpectingRejection(ownerToken, "oversize.pdf",
-                "%PDF-1.4\n" + "x".repeat(1048577));
+                "%PDF-1.4\n" + "x".repeat(1048577), "application/pdf");
+        uploadExpectingRejection(ownerToken, "mismatched-mime.pdf", "%PDF-1.4 mismatch", "application/x-msdownload");
+
+        Integer rejectedRows = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*) FROM material_file
+                WHERE original_name IN ('malware.exe', 'script.sh', 'mismatch.pdf',
+                                        'oversize.pdf', 'mismatched-mime.pdf')
+                """,
+                Integer.class
+        );
+        org.junit.jupiter.api.Assertions.assertEquals(0, rejectedRows);
 
         MockMultipartFile validFile = new MockMultipartFile(
                 "file",
@@ -106,13 +127,19 @@ class FileUploadSecurityIntegrationTest {
                         .header("Authorization", "Bearer " + otherToken))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value(40300));
+
+        String teacherToken = login("file-teacher");
+        mockMvc.perform(get("/api/v1/files/" + fileId + "/download")
+                        .header("Authorization", "Bearer " + teacherToken))
+                .andExpect(status().isOk());
     }
 
-    private void uploadExpectingRejection(String token, String fileName, String content) throws Exception {
+    private void uploadExpectingRejection(String token, String fileName, String content, String contentType)
+            throws Exception {
         MockMultipartFile file = new MockMultipartFile(
                 "file",
                 fileName,
-                MediaType.APPLICATION_OCTET_STREAM_VALUE,
+                contentType,
                 content.getBytes(StandardCharsets.UTF_8)
         );
         mockMvc.perform(multipart("/api/v1/files")

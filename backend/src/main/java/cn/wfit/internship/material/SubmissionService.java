@@ -5,6 +5,7 @@ import cn.wfit.internship.auth.DataScopeGuard;
 import cn.wfit.internship.common.api.ApiResponse;
 import cn.wfit.internship.common.exception.AppException;
 import cn.wfit.internship.internship.BatchService;
+import cn.wfit.internship.internship.dto.BatchResponse;
 import cn.wfit.internship.material.dto.MaterialTypeConfigDto;
 import cn.wfit.internship.material.dto.SubmissionCreateRequest;
 import cn.wfit.internship.material.dto.SubmissionResponse;
@@ -17,7 +18,9 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 @Service
@@ -54,22 +57,24 @@ public class SubmissionService {
     }
 
     public SubmissionResponse createDraft(SubmissionCreateRequest request, CurrentUser currentUser) {
-        requireStudent(currentUser);
         if (request.batchId() == null || request.materialTypeId() == null) {
             throw new AppException(ApiResponse.BUSINESS_RULE_VIOLATION,
                     "batchId and materialTypeId are required");
         }
-        if (batchService.find(request.batchId()) == null) {
+        BatchResponse batch = batchService.find(request.batchId());
+        if (batch == null) {
             throw new AppException(ApiResponse.NOT_FOUND, "batch not found");
         }
+        validateBatchOpen(batch);
         MaterialTypeConfigDto materialType = materialTypeService.find(request.materialTypeId());
         if (materialType == null) {
             throw new AppException(ApiResponse.NOT_FOUND, "material type not found");
         }
+        assertSubmitterRole(materialType, currentUser);
 
         String contentJson = normalizeContent(request.contentJson());
         List<Long> attachmentFileIds = normalizeFileIds(request.attachmentFileIds());
-        validateAttachments(attachmentFileIds, currentUser);
+        validateAttachments(attachmentFileIds, currentUser, materialType);
 
         List<Long> duplicates = jdbcTemplate.queryForList(
                 """
@@ -132,7 +137,8 @@ public class SubmissionService {
         List<Long> attachmentFileIds = request.attachmentFileIds() == null
                 ? parseFileIds(row.attachmentFileIds())
                 : normalizeFileIds(request.attachmentFileIds());
-        validateAttachments(attachmentFileIds, currentUser);
+        MaterialTypeConfigDto updateConfig = deserializeRule(row.ruleSnapshot());
+        validateAttachments(attachmentFileIds, currentUser, updateConfig);
 
         jdbcTemplate.update(
                 """
@@ -162,9 +168,14 @@ public class SubmissionService {
         List<Long> attachmentFileIds = request.attachmentFileIds() == null
                 ? parseFileIds(row.attachmentFileIds())
                 : normalizeFileIds(request.attachmentFileIds());
-        validateAttachments(attachmentFileIds, currentUser);
 
         MaterialTypeConfigDto config = deserializeRule(row.ruleSnapshot());
+        validateAttachments(attachmentFileIds, currentUser, config);
+        validateFormRules(config, contentJson);
+        BatchResponse submitBatch = batchService.find(row.batchId());
+        if (submitBatch != null) {
+            validateBatchOpen(submitBatch);
+        }
         SubmissionState from = SubmissionState.valueOf(row.status());
         SubmissionState to = SubmissionState.PENDING_TEACHER;
         if (!stateMachine.canTransition(from, to, config)) {
@@ -298,7 +309,13 @@ public class SubmissionService {
     }
     public List<SubmissionVersionResponse> versions(Long submissionId, CurrentUser currentUser) {
         SubmissionRow row = findRaw(submissionId);
-        dataScopeGuard.assertStudentAccess(currentUser, row.studentId());
+        MaterialTypeConfigDto config = deserializeRule(row.ruleSnapshot());
+        boolean teacherOwned = "TEACHER".equalsIgnoreCase(config.submitterRole())
+                && row.studentId().equals(currentUser.id())
+                && "TEACHER".equals(currentUser.primaryRole());
+        if (!teacherOwned) {
+            dataScopeGuard.assertStudentAccess(currentUser, row.studentId());
+        }
         return versionService.listVersions(submissionId);
     }
 
@@ -369,15 +386,88 @@ public class SubmissionService {
     }
 
     private void assertOwner(SubmissionRow row, CurrentUser currentUser) {
-        if (!"STUDENT".equals(currentUser.primaryRole())
-                || !row.studentId().equals(currentUser.id())) {
+        MaterialTypeConfigDto config = deserializeRule(row.ruleSnapshot());
+        String expectedRole = config.submitterRole() == null
+                ? "STUDENT"
+                : config.submitterRole().toUpperCase(Locale.ROOT);
+        boolean roleMatches = switch (expectedRole) {
+            case "TEACHER" -> "TEACHER".equals(currentUser.primaryRole());
+            case "STUDENT" -> "STUDENT".equals(currentUser.primaryRole());
+            default -> false;
+        };
+        if (!roleMatches || !row.studentId().equals(currentUser.id())) {
             throw new AppException(ApiResponse.FORBIDDEN, "access denied for current submission");
         }
     }
 
-    private void requireStudent(CurrentUser currentUser) {
-        if (currentUser == null || !"STUDENT".equals(currentUser.primaryRole())) {
-            throw new AppException(ApiResponse.FORBIDDEN, "only students can create submissions");
+    private void assertSubmitterRole(MaterialTypeConfigDto config, CurrentUser currentUser) {
+        String expectedRole = config.submitterRole() == null
+                ? "STUDENT"
+                : config.submitterRole().toUpperCase(Locale.ROOT);
+        boolean roleMatches = switch (expectedRole) {
+            case "TEACHER" -> "TEACHER".equals(currentUser.primaryRole());
+            case "STUDENT" -> "STUDENT".equals(currentUser.primaryRole());
+            default -> false;
+        };
+        if (!roleMatches) {
+            throw new AppException(ApiResponse.BUSINESS_RULE_VIOLATION,
+                    "material must be submitted by " + expectedRole);
+        }
+    }
+
+    private void validateBatchOpen(BatchResponse batch) {
+        LocalDateTime now = LocalDateTime.now();
+        boolean beforeOpen = batch.openAt() != null && now.isBefore(batch.openAt());
+        boolean afterClose = batch.closeAt() != null && now.isAfter(batch.closeAt());
+        if (beforeOpen || (afterClose && !Boolean.TRUE.equals(batch.allowLateSubmission()))) {
+            throw new AppException(ApiResponse.BUSINESS_RULE_VIOLATION,
+                    "submission window is closed");
+        }
+    }
+
+    private void validateFormRules(MaterialTypeConfigDto config, String contentJson) {
+        JsonNode content;
+        try {
+            content = objectMapper.readTree(contentJson);
+        } catch (Exception exception) {
+            throw new AppException(ApiResponse.BUSINESS_RULE_VIOLATION,
+                    "contentJson must be valid JSON");
+        }
+
+        collectRequiredFields(config.validationRules(), "validationRules").forEach(field -> {
+            JsonNode value = content.get(field);
+            if (value == null || value.asText().isBlank()) {
+                throw new AppException(ApiResponse.BUSINESS_RULE_VIOLATION,
+                        "required field is missing: " + field);
+            }
+        });
+        collectRequiredFields(config.formSchema(), "formSchema").forEach(field -> {
+            JsonNode value = content.get(field);
+            if (value == null || value.asText().isBlank()) {
+                throw new AppException(ApiResponse.BUSINESS_RULE_VIOLATION,
+                        "required field is missing: " + field);
+            }
+        });
+    }
+
+    private List<String> collectRequiredFields(String json, String fieldName) {
+        if (json == null || json.isBlank()) {
+            return List.of();
+        }
+        try {
+            JsonNode node = objectMapper.readTree(json);
+            JsonNode required = node.has("requiredFields")
+                    ? node.get("requiredFields")
+                    : node.get("required");
+            if (required == null || !required.isArray()) {
+                return List.of();
+            }
+            List<String> fields = new ArrayList<>();
+            required.forEach(item -> fields.add(item.asText()));
+            return fields;
+        } catch (Exception exception) {
+            throw new AppException(ApiResponse.BUSINESS_RULE_VIOLATION,
+                    fieldName + " must be valid JSON");
         }
     }
 
@@ -413,18 +503,48 @@ public class SubmissionService {
         return List.copyOf(normalized);
     }
 
-    private void validateAttachments(List<Long> fileIds, CurrentUser currentUser) {
+    private void validateAttachments(List<Long> fileIds, CurrentUser currentUser,
+                                     MaterialTypeConfigDto config) {
+        Integer maxFiles = config.maxFileCount() == null ? Integer.MAX_VALUE : config.maxFileCount();
+        if (fileIds.size() > maxFiles) {
+            throw new AppException(ApiResponse.BUSINESS_RULE_VIOLATION,
+                    "too many attachments, maximum is " + maxFiles);
+        }
+
+        Set<String> allowedExtensions = parseExtensions(config.allowedExtensions());
         for (Long fileId : fileIds) {
-            List<Long> owners = jdbcTemplate.queryForList(
-                    "SELECT uploader_id FROM material_file WHERE id = ? AND is_deleted = 0",
-                    Long.class,
+            List<String[]> fileRows = jdbcTemplate.query(
+                    """
+                    SELECT uploader_id, extension FROM material_file
+                    WHERE id = ? AND is_deleted = 0
+                    """,
+                    (rs, rowNum) -> new String[]{String.valueOf(rs.getLong("uploader_id")), rs.getString("extension")},
                     fileId
             );
-            if (owners.isEmpty() || !currentUser.id().equals(owners.get(0))) {
+            if (fileRows.isEmpty() || !currentUser.id().equals(Long.valueOf(fileRows.get(0)[0]))) {
                 throw new AppException(ApiResponse.BUSINESS_RULE_VIOLATION,
                         "attachment does not belong to current user: " + fileId);
             }
+            String extension = fileRows.get(0)[1] == null ? "" : fileRows.get(0)[1].toLowerCase(Locale.ROOT);
+            if (!allowedExtensions.isEmpty() && !allowedExtensions.contains(extension)) {
+                throw new AppException(ApiResponse.BUSINESS_RULE_VIOLATION,
+                        "attachment extension is not allowed: " + extension);
+            }
         }
+    }
+
+    private Set<String> parseExtensions(String allowedExtensions) {
+        if (allowedExtensions == null || allowedExtensions.isBlank()) {
+            return Set.of();
+        }
+        Set<String> extensions = new HashSet<>();
+        for (String value : allowedExtensions.split(",")) {
+            String normalized = value.trim().toLowerCase(Locale.ROOT);
+            if (!normalized.isEmpty()) {
+                extensions.add(normalized.startsWith(".") ? normalized.substring(1) : normalized);
+            }
+        }
+        return extensions;
     }
 
     private List<Long> parseFileIds(String value) {

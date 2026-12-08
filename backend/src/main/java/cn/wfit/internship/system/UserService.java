@@ -1,6 +1,7 @@
 package cn.wfit.internship.system;
 
 import cn.wfit.internship.auth.CurrentUser;
+import cn.wfit.internship.common.audit.OperationLogService;
 import cn.wfit.internship.common.api.ApiResponse;
 import cn.wfit.internship.common.api.PageResponse;
 import cn.wfit.internship.common.exception.AppException;
@@ -52,15 +53,34 @@ public class UserService {
 
         Long userId = insertUser(request, username);
         assignRoles(userId, normalizeRoles(request.roleCodes()));
+        OperationLogService.record(jdbcTemplate, currentUser.id(), "USER_CREATE", "USER", userId, null, request);
         return findUser(userId);
     }
 
-    public PageResponse<UserResponse> list(int page, int pageSize, String keyword) {
+    public PageResponse<UserResponse> list(int page, int pageSize, String keyword, CurrentUser currentUser) {
         int safePage = Math.max(page, 1);
         int safeSize = Math.min(Math.max(pageSize, 1), 200);
         String like = keyword == null || keyword.isBlank()
                 ? null
                 : "%" + keyword.trim().toLowerCase(Locale.ROOT) + "%";
+
+        String scopeSql;
+        Object[] scopeArgs;
+        if ("SCHOOL_ADMIN".equals(currentUser.primaryRole())) {
+            scopeSql = "";
+            scopeArgs = new Object[]{};
+        } else if ("COLLEGE_ADMIN".equals(currentUser.primaryRole())) {
+            scopeSql = " AND u.dept_id = ?";
+            scopeArgs = new Object[]{currentUser.managedDeptId()};
+        } else {
+            throw new AppException(ApiResponse.FORBIDDEN, "access denied for current data scope");
+        }
+
+        Object[] countArgs = new Object[3 + scopeArgs.length];
+        countArgs[0] = like;
+        countArgs[1] = like;
+        countArgs[2] = like;
+        System.arraycopy(scopeArgs, 0, countArgs, 3, scopeArgs.length);
 
         Long total = jdbcTemplate.queryForObject(
                 """
@@ -68,13 +88,15 @@ public class UserService {
                 FROM sys_user u
                 WHERE u.is_deleted = 0
                   AND (? IS NULL OR lower(u.username) LIKE ? OR lower(u.real_name) LIKE ?)
-                """,
+                """ + scopeSql,
                 Long.class,
-                like,
-                like,
-                like
+                countArgs
         );
 
+        Object[] listArgs = new Object[countArgs.length + 2];
+        System.arraycopy(countArgs, 0, listArgs, 0, countArgs.length);
+        listArgs[countArgs.length] = safeSize;
+        listArgs[countArgs.length + 1] = (safePage - 1) * safeSize;
         List<UserResponse> items = jdbcTemplate.query(
                 """
                 SELECT u.id, u.username, u.real_name, u.phone, u.student_no, u.employee_no,
@@ -83,6 +105,7 @@ public class UserService {
                 LEFT JOIN sys_dept d ON d.id = u.dept_id AND d.is_deleted = 0
                 WHERE u.is_deleted = 0
                   AND (? IS NULL OR lower(u.username) LIKE ? OR lower(u.real_name) LIKE ?)
+                """ + scopeSql + """
                 ORDER BY u.id
                 LIMIT ? OFFSET ?
                 """,
@@ -100,11 +123,7 @@ public class UserService {
                         rs.getString("status"),
                         loadRoleCodes(rs.getLong("id"))
                 ),
-                like,
-                like,
-                like,
-                safeSize,
-                (safePage - 1) * safeSize
+                listArgs
         );
 
         return PageResponse.of(items, total == null ? 0 : total, safePage, safeSize);
@@ -150,6 +169,7 @@ public class UserService {
         if (request.roleCodes() != null) {
             assignRoles(userId, normalizeRoles(request.roleCodes()));
         }
+        OperationLogService.record(jdbcTemplate, currentUser.id(), "USER_UPDATE", "USER", userId, existing, request);
         return findUser(userId);
     }
 

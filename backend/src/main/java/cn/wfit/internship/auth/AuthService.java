@@ -1,6 +1,7 @@
 package cn.wfit.internship.auth;
 
 import cn.wfit.internship.auth.dto.LoginRequest;
+import cn.wfit.internship.auth.dto.RefreshRequest;
 import cn.wfit.internship.auth.dto.LoginResponse;
 import cn.wfit.internship.auth.dto.UserProfileResponse;
 import cn.wfit.internship.common.api.ApiResponse;
@@ -85,6 +86,16 @@ public class AuthService {
         );
     }
 
+    public LoginResponse refresh(RefreshRequest request) {
+        CurrentUser parsed = jwtService.parseRefreshToken(request.refreshToken());
+        CurrentUser fresh = loadCurrentUser(parsed.id());
+        return new LoginResponse(
+                jwtService.generateAccessToken(fresh),
+                jwtService.generateRefreshToken(fresh),
+                jwtService.getAccessTtlSeconds(),
+                toProfile(fresh, findUserById(fresh.id()).realName())
+        );
+    }
     public UserProfileResponse me(CurrentUser currentUser) {
         UserRow user = findUserById(currentUser.id());
         if (user == null) {

@@ -66,11 +66,14 @@ async function batchApprove() {
     message.value = '请先选择记录';
     return;
   }
-  const versions = new Map(
-    page.value.items.map(item => [item.submissionId, item.expectedVersion]),
-  );
-  const expectedVersion = versions.get(selectedIds.value[0]) ?? 0;
-  const result = await materialsApi.batchApprove(selectedIds.value, expectedVersion);
+  const items = selectedIds.value.map(submissionId => {
+    const row = page.value.items.find(item => item.submissionId === submissionId);
+    return {
+      submissionId,
+      expectedVersion: row?.expectedVersion ?? 0,
+    };
+  });
+  const result = await materialsApi.batchApprove(items);
   message.value = result.failures.length
     ? `批量通过完成，失败 ${result.failures.length} 条`
     : '批量通过完成';

@@ -13,6 +13,7 @@ function logout() {
       <div class="app-title">毕业生实习材料管理系统</div>
       <nav class="app-nav">
         <a href="/student/materials">我的材料</a>
+        <a href="/teacher/materials/new">巡视记录</a>
         <a href="/teacher/audits">材料审核</a>
         <a href="/college/audits">学院复核</a>
         <el-button link type="primary" @click="logout">退出登录</el-button>

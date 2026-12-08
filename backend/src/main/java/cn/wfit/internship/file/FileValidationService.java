@@ -84,6 +84,11 @@ public class FileValidationService {
             throw new AppException(ApiResponse.INTERNAL_ERROR, "cannot read uploaded file", exception);
         }
 
+        if (!mimeMatches(extension, file.getContentType())) {
+            throw new AppException(ApiResponse.BUSINESS_RULE_VIOLATION,
+                    "content type does not match extension");
+        }
+
         if (!signatureMatches(extension, head)) {
             throw new AppException(ApiResponse.BUSINESS_RULE_VIOLATION,
                     "file signature does not match extension");
@@ -95,6 +100,21 @@ public class FileValidationService {
                 : file.getContentType();
         return new ValidatedFile(originalName, storedName, mime, extension,
                 file.getSize(), sha256);
+    }
+
+    private boolean mimeMatches(String extension, String contentType) {
+        String normalized = contentType == null ? "" : contentType.toLowerCase(Locale.ROOT).trim();
+        return switch (extension) {
+            case "pdf" -> Set.of("application/pdf", "application/x-pdf").contains(normalized);
+            case "doc" -> Set.of("application/msword", "application/vnd.ms-office",
+                    "application/octet-stream").contains(normalized);
+            case "docx" -> Set.of(
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    "application/zip", "application/octet-stream").contains(normalized);
+            case "jpg", "jpeg" -> Set.of("image/jpeg", "image/jpg").contains(normalized);
+            case "png" -> Set.of("image/png").contains(normalized);
+            default -> false;
+        };
     }
 
     private boolean signatureMatches(String extension, byte[] head) {

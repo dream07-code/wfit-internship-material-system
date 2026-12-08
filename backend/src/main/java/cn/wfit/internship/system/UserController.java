@@ -3,6 +3,7 @@ package cn.wfit.internship.system;
 import cn.wfit.internship.auth.CurrentUser;
 import cn.wfit.internship.common.api.ApiResponse;
 import cn.wfit.internship.common.api.PageResponse;
+import cn.wfit.internship.auth.CurrentUser;
 import cn.wfit.internship.system.dto.ImportRowResult;
 import cn.wfit.internship.system.dto.UserCreateRequest;
 import cn.wfit.internship.system.dto.UserResponse;
@@ -37,9 +38,10 @@ public class UserController {
     public ApiResponse<PageResponse<UserResponse>> list(
             @RequestParam(defaultValue = "1") int page,
             @RequestParam(defaultValue = "20") int pageSize,
-            @RequestParam(required = false) String keyword
+            @RequestParam(required = false) String keyword,
+            @AuthenticationPrincipal CurrentUser currentUser
     ) {
-        return ApiResponse.success(userService.list(page, pageSize, keyword));
+        return ApiResponse.success(userService.list(page, pageSize, keyword, currentUser));
     }
 
     @PostMapping

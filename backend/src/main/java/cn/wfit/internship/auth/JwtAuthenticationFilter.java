@@ -37,7 +37,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 CurrentUser currentUser = jwtService.parseAccessToken(header.substring(7));
                 var authorities = new ArrayList<SimpleGrantedAuthority>();
                 authorities.add(new SimpleGrantedAuthority("ROLE_" + currentUser.primaryRole()));
-                authorities.add(new SimpleGrantedAuthority("user:read"));
                 currentUser.permissions().forEach(permission ->
                         authorities.add(new SimpleGrantedAuthority(permission)));
 
