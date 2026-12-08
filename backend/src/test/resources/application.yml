@@ -7,3 +7,12 @@ spring:
   flyway:
     enabled: true
     clean-on-validation-error: true
+
+app:
+  auth:
+    max-failed-attempts: 5
+    lock-minutes: 15
+  jwt:
+    secret: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    access-ttl-minutes: 30
+    refresh-ttl-days: 7
