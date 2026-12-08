@@ -88,7 +88,7 @@ class BatchAuditTransactionIntegrationTest {
                         .header("Authorization", "Bearer " + teacherToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                 {"submissionIds":[%d,%d,%d],"expectedVersion":1}
+                                 {"items":[{"submissionId":%d,"expectedVersion":1},{"submissionId":%d,"expectedVersion":1},{"submissionId":%d,"expectedVersion":1}]}
                                  """.formatted(first, second, third)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))

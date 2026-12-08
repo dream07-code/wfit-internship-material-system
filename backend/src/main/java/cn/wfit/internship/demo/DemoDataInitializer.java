@@ -44,7 +44,9 @@ public class DemoDataInitializer {
         Long collegeRole = ensureRole("COLLEGE_ADMIN", "学院管理员");
         Long schoolRole = ensureRole("SCHOOL_ADMIN", "学校管理员");
 
+        ensurePermission(schoolRole, "user:read", "查看用户", "user", "read");
         ensurePermission(schoolRole, "user:create", "创建用户", "user", "create");
+        ensurePermission(collegeRole, "user:read", "查看用户", "user", "read");
         ensurePermission(schoolRole, "batch:manage", "管理批次", "batch", "manage");
         ensurePermission(schoolRole, "material-type:manage", "管理材料配置", "material-type", "manage");
         ensurePermission(teacherRole, "material:audit", "审核材料", "material", "audit");

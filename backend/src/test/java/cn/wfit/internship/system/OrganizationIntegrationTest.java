@@ -46,6 +46,7 @@ class OrganizationIntegrationTest {
     @AfterEach
     void cleanup() {
         jdbcTemplate.update("DELETE FROM sys_user_role WHERE user_id IN (9101, 9102)");
+        jdbcTemplate.update("DELETE FROM sys_operation_log WHERE actor_id IN (9101, 9102)");
         jdbcTemplate.update("DELETE FROM sys_user WHERE id IN (9101, 9102)");
         jdbcTemplate.update("DELETE FROM sys_permission WHERE permission_code = 'user:create'");
         jdbcTemplate.update("DELETE FROM sys_role WHERE role_code IN ('SCHOOL_ADMIN', 'STUDENT') AND NOT EXISTS (SELECT 1 FROM sys_user_role WHERE sys_user_role.role_id = sys_role.id)");
@@ -69,6 +70,16 @@ class OrganizationIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.username").value("created-user"));
+
+        Integer createLogs = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*) FROM sys_operation_log
+                WHERE actor_id = 9101 AND action = 'USER_CREATE'
+                  AND after_data LIKE '%created-user%'
+                """,
+                Integer.class
+        );
+        org.junit.jupiter.api.Assertions.assertTrue(createLogs >= 1);
 
         String studentToken = login("org-student");
         mockMvc.perform(post("/api/v1/users")

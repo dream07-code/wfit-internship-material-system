@@ -230,13 +230,14 @@ public class MaterialTypeService {
                      allowed_extensions, max_file_size, max_file_count, form_schema,
                      validation_rules, template_path, deadline_at, sort_order, status,
                      create_time, update_time, is_deleted, version)
-                VALUES (?, ?, ?, 'ALL', 'STUDENT', TRUE, ?, ?, '.pdf,.doc,.docx,.jpg,.png',
+                VALUES (?, ?, ?, 'ALL', ?, TRUE, ?, ?, '.pdf,.doc,.docx,.jpg,.png',
                         20971520, 5, '{"fields":[]}', '{}', NULL, NULL, ?, 'ACTIVE',
                         CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0, 0)
                 """,
                 code,
                 name,
                 description,
+                "PATROL_FORM".equals(code) ? "TEACHER" : "STUDENT",
                 requireCollegeReview,
                 requirePaperCheck,
                 sortOrder

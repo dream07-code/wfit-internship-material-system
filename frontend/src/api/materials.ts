@@ -7,6 +7,22 @@ export interface PageResult<T> {
   pageSize: number;
 }
 
+export interface BatchItem {
+  id: number;
+  batchCode: string;
+  batchName: string;
+  status: string;
+  openAt: string | null;
+  closeAt: string | null;
+}
+
+export interface MaterialTypeItem {
+  id: number;
+  materialCode: string;
+  materialName: string;
+  submitterRole: string;
+}
+
 export interface SubmissionItem {
   id: number;
   batchId: number;
@@ -81,6 +97,16 @@ export const materialsApi = {
     return response.data.data;
   },
 
+  async listBatches(page = 1, pageSize = 20): Promise<PageResult<BatchItem>> {
+    const response = await http.get('/batches', { params: { page, pageSize } });
+    return response.data.data;
+  },
+
+  async listMaterialTypes(page = 1, pageSize = 50): Promise<PageResult<MaterialTypeItem>> {
+    const response = await http.get('/material-types', { params: { page, pageSize } });
+    return response.data.data;
+  },
+
   async createSubmission(payload: SubmissionPayload): Promise<SubmissionItem> {
     const response = await http.post('/submissions', payload);
     return response.data.data;
@@ -129,14 +155,11 @@ export const materialsApi = {
     return response.data.data;
   },
 
-  async batchApprove(submissionIds: number[], expectedVersion: number): Promise<{
+  async batchApprove(items: Array<{ submissionId: number; expectedVersion: number }>): Promise<{
     approvedIds: number[];
     failures: Array<{ submissionId: number; reason: string }>;
   }> {
-    const response = await http.post('/audits/batch-approve', {
-      submissionIds,
-      expectedVersion,
-    });
+    const response = await http.post('/audits/batch-approve', { items });
     return response.data.data;
   },
 

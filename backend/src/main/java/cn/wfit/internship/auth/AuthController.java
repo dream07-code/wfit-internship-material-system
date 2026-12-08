@@ -2,6 +2,7 @@ package cn.wfit.internship.auth;
 
 import cn.wfit.internship.auth.dto.LoginRequest;
 import cn.wfit.internship.auth.dto.LoginResponse;
+import cn.wfit.internship.auth.dto.RefreshRequest;
 import cn.wfit.internship.auth.dto.UserProfileResponse;
 import cn.wfit.internship.common.api.ApiResponse;
 import jakarta.validation.Valid;
@@ -25,6 +26,11 @@ public class AuthController {
     @PostMapping("/login")
     public ApiResponse<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return ApiResponse.success(authService.login(request));
+    }
+
+    @PostMapping("/refresh")
+    public ApiResponse<LoginResponse> refresh(@Valid @RequestBody RefreshRequest request) {
+        return ApiResponse.success(authService.refresh(request));
     }
 
     @GetMapping("/me")

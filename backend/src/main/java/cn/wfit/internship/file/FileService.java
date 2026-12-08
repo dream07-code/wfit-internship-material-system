@@ -121,6 +121,22 @@ public class FileService {
                 || row.uploaderId().equals(currentUser.id())) {
             return;
         }
+        if ("TEACHER".equals(currentUser.primaryRole())) {
+            Integer assigned = jdbcTemplate.queryForObject(
+                    """
+                    SELECT COUNT(*)
+                    FROM intern_teacher_student
+                    WHERE teacher_id = ? AND student_id = ? AND is_deleted = 0
+                    """,
+                    Integer.class,
+                    currentUser.id(),
+                    row.uploaderId()
+            );
+            if (assigned != null && assigned > 0) {
+                return;
+            }
+        }
+
         if ("COLLEGE_ADMIN".equals(currentUser.primaryRole())) {
             List<Long> uploaderDeptIds = jdbcTemplate.queryForList(
                     "SELECT dept_id FROM sys_user WHERE id = ? AND is_deleted = 0",

@@ -1,12 +1,20 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { materialsApi, SubmissionPayload } from '../../api/materials';
+import {
+  BatchItem,
+  MaterialTypeItem,
+  materialsApi,
+  SubmissionPayload,
+} from '../../api/materials';
 
 const route = useRoute();
 const router = useRouter();
 const submissionId = ref<number | null>(null);
-const materialTypeId = ref(1);
+const batchId = ref<number | null>(null);
+const materialTypeId = ref<number | null>(null);
+const batches = ref<BatchItem[]>([]);
+const materialTypes = ref<MaterialTypeItem[]>([]);
 const form = reactive({
   contentText: '',
 });
@@ -24,9 +32,17 @@ function parseContent(contentJson: string): string {
   }
 }
 
+function selectedMaterialCode(): string {
+  return materialTypes.value.find(item => item.id === materialTypeId.value)?.materialCode
+    ?? 'INTERNSHIP_MANUAL';
+}
+
 function payload(): SubmissionPayload {
+  if (batchId.value == null || materialTypeId.value == null) {
+    throw new Error('请选择实习批次和材料类型');
+  }
   return {
-    batchId: 1,
+    batchId: batchId.value,
     materialTypeId: materialTypeId.value,
     contentJson: JSON.stringify({ text: form.contentText }),
     attachmentFileIds: attachmentFileIds.value,
@@ -54,7 +70,7 @@ async function uploadIfNeeded() {
     return;
   }
   const uploaded = await materialsApi.uploadFile(selectedFile.value, {
-    materialCode: 'INTERNSHIP_MANUAL',
+    materialCode: selectedMaterialCode(),
   });
   attachmentFileIds.value = [uploaded.fileId];
   selectedFile.value = null;
@@ -80,12 +96,27 @@ async function submit() {
 }
 
 onMounted(async () => {
+  const [batchPage, materialPage] = await Promise.all([
+    materialsApi.listBatches(1, 50),
+    materialsApi.listMaterialTypes(1, 50),
+  ]);
+  batches.value = batchPage.items;
+  materialTypes.value = materialPage.items;
+  batchId.value = batchPage.items[0]?.id ?? null;
+  materialTypeId.value = materialPage.items[0]?.id ?? null;
+
   const idParam = route.params.id;
   if (idParam) {
     submissionId.value = Number(idParam);
-    const [versions] = await Promise.all([
+    const [submissions, versions] = await Promise.all([
+      materialsApi.listSubmissions(1, 100),
       materialsApi.versions(submissionId.value),
     ]);
+    const detail = submissions.items.find(item => item.id === submissionId.value);
+    if (detail) {
+      batchId.value = detail.batchId;
+      materialTypeId.value = detail.materialTypeId;
+    }
     if (versions.length) {
       form.contentText = parseContent(versions[versions.length - 1].contentJson);
     }
@@ -101,6 +132,30 @@ onMounted(async () => {
     </div>
 
     <el-form label-position="top" class="editor-form">
+      <div class="selection-row">
+        <el-form-item label="实习批次">
+          <el-select v-model="batchId" class="selection-field">
+            <el-option
+              v-for="batch in batches"
+              :key="batch.id"
+              :label="batch.batchName"
+              :value="batch.id"
+            />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="材料类型">
+          <el-select v-model="materialTypeId" class="selection-field">
+            <el-option
+              v-for="material in materialTypes"
+              :key="material.id"
+              :label="material.materialName"
+              :value="material.id"
+            />
+          </el-select>
+        </el-form-item>
+      </div>
+
       <el-form-item label="材料内容">
         <el-input
           v-model="form.contentText"
@@ -152,6 +207,16 @@ onMounted(async () => {
   background: #fff;
   padding: 24px;
   border-radius: 8px;
+}
+
+.selection-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.selection-field {
+  width: 100%;
 }
 
 .actions {

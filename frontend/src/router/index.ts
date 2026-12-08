@@ -33,6 +33,12 @@ const routes: RouteRecordRaw[] = [
     meta: { roles: ['STUDENT'] },
   },
   {
+    path: '/teacher/materials/new',
+    name: 'teacher-material-new',
+    component: () => import('../views/teacher/TeacherPatrolView.vue'),
+    meta: { roles: ['TEACHER'] },
+  },
+  {
     path: '/teacher/audits',
     name: 'teacher-audits',
     component: () => import('../views/teacher/AuditQueueView.vue'),
@@ -43,6 +49,12 @@ const routes: RouteRecordRaw[] = [
     name: 'college-audits',
     component: () => import('../views/college/CollegeAuditView.vue'),
     meta: { roles: ['COLLEGE_ADMIN'] },
+  },
+  {
+    path: '/admin/overview',
+    name: 'admin-overview',
+    component: () => import('../views/admin/AdminOverviewView.vue'),
+    meta: { roles: ['SCHOOL_ADMIN'] },
   },
   {
     path: '/',
