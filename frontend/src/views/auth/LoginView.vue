@@ -11,6 +11,7 @@ const form = reactive({
   password: '',
 });
 const loading = ref(false);
+const isDemoMode = import.meta.env.VITE_DEMO_MODE === 'true';
 
 async function submit() {
   loading.value = true;
@@ -34,6 +35,14 @@ async function submit() {
       <template #header>
         <div class="login-title">毕业生实习材料管理系统</div>
       </template>
+      <el-alert
+        v-if="isDemoMode"
+        type="warning"
+        title="演示环境"
+        description="当前为大创项目演示账号，可使用 student01 / teacher01 / college01 / admin01 登录。"
+        :closable="false"
+        class="demo-alert"
+      />
       <el-form label-position="top" @submit.prevent="submit">
         <el-form-item label="账号">
           <el-input v-model="form.username" autocomplete="username" />
@@ -78,6 +87,10 @@ async function submit() {
   text-align: center;
   font-size: 18px;
   font-weight: 600;
+}
+
+.demo-alert {
+  margin-bottom: 16px;
 }
 
 .login-error {

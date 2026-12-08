@@ -24,15 +24,21 @@ services:
       MYSQL_USER: ${MYSQL_USER:-internship}
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:-internship}
       JWT_SECRET: ${JWT_SECRET:-development-only-change-me}
+      FILE_BASE_DIR: /app/data/files
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-Demo@123456}
     depends_on:
       mysql:
         condition: service_healthy
+    volumes:
+      - app-data:/app/data/files
     ports:
       - "8080:8080"
 
   frontend:
     build:
       context: ../frontend
+      args:
+        VITE_DEMO_MODE: ${VITE_DEMO_MODE:-true}
     depends_on:
       - backend
     ports:
@@ -40,3 +46,4 @@ services:
 
 volumes:
   mysql-data:
+  app-data:
