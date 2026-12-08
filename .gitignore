@@ -1,1 +1,18 @@
+# Workspace isolation
 .worktrees
+.superpowers/
+
+# Java
+backend/target/
+backend/.mvn/wrapper/apache-maven-*/
+backend/.mvn/wrapper/*.zip
+
+# Node
+frontend/node_modules/
+frontend/dist/
+frontend/playwright-report/
+frontend/test-results/
+
+# Runtime data and logs
+data/
+*.log
