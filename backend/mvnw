@@ -1,0 +1,19 @@
+#!/usr/bin/env sh
+set -eu
+BASE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+PROPS="$BASE/.mvn/wrapper/maven-wrapper.properties"
+DISTRIBUTION_URL=$(sed -n 's/^distributionUrl=//p' "$PROPS")
+MAVEN_HOME="$BASE/.mvn/wrapper/apache-maven-3.9.9"
+if [ ! -x "$MAVEN_HOME/bin/mvn" ]; then
+  ZIP="$BASE/.mvn/wrapper/apache-maven-3.9.9-bin.zip"
+  if [ ! -f "$ZIP" ]; then
+    if command -v curl >/dev/null 2>&1; then
+      curl -fL "$DISTRIBUTION_URL" -o "$ZIP"
+    else
+      wget -O "$ZIP" "$DISTRIBUTION_URL"
+    fi
+  fi
+  tar -xf "$ZIP" -C "$BASE/.mvn/wrapper"
+  rm -f "$ZIP"
+fi
+exec "$MAVEN_HOME/bin/mvn" "$@"
