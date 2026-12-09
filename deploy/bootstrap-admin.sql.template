@@ -1,0 +1,29 @@
+INSERT INTO sys_role (role_code, role_name, data_scope, status, create_time, update_time, is_deleted, version)
+VALUES ('SCHOOL_ADMIN', '学校管理员', 'ALL', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0, 0)
+ON DUPLICATE KEY UPDATE role_name = VALUES(role_name), data_scope = VALUES(data_scope), status = 'ACTIVE', is_deleted = 0;
+
+INSERT INTO sys_permission (permission_code, permission_name, resource, action, status, create_time, update_time, is_deleted, version)
+VALUES
+  ('user:read', '查看用户', 'user', 'read', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0, 0),
+  ('user:create', '创建用户', 'user', 'create', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0, 0),
+  ('batch:manage', '管理批次', 'batch', 'manage', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0, 0),
+  ('material-type:manage', '管理材料配置', 'material-type', 'manage', 'ACTIVE', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0, 0)
+ON DUPLICATE KEY UPDATE permission_name = VALUES(permission_name), status = 'ACTIVE', is_deleted = 0;
+
+INSERT INTO sys_role_permission (role_id, permission_id, create_time, update_time, is_deleted, version)
+SELECT r.id, p.id, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0, 0
+FROM sys_role r
+JOIN sys_permission p ON p.permission_code IN ('user:read', 'user:create', 'batch:manage', 'material-type:manage')
+WHERE r.role_code = 'SCHOOL_ADMIN'
+ON DUPLICATE KEY UPDATE is_deleted = 0;
+
+INSERT INTO sys_user (username, password, real_name, student_no, employee_no, phone, email, dept_id, major, class_name, status, failed_login_attempts, locked_until, create_time, update_time, is_deleted, version)
+VALUES ('admin01', '__ADMIN_PASSWORD_HASH__', '系统管理员', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'ACTIVE', 0, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0, 0)
+ON DUPLICATE KEY UPDATE password = VALUES(password), real_name = VALUES(real_name), status = 'ACTIVE', failed_login_attempts = 0, locked_until = NULL, is_deleted = 0;
+
+INSERT INTO sys_user_role (user_id, role_id, create_time, update_time, is_deleted, version)
+SELECT u.id, r.id, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0, 0
+FROM sys_user u
+JOIN sys_role r ON r.role_code = 'SCHOOL_ADMIN'
+WHERE u.username = 'admin01'
+ON DUPLICATE KEY UPDATE is_deleted = 0;
