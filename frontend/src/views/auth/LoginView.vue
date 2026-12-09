@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
+import schoolLogo from '../../assets/wfit-logo.png';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '../../stores/auth';
 
@@ -35,7 +36,9 @@ async function submit() {
   <main class="login-page">
     <section class="login-brand">
       <div class="brand-top">
-        <div class="brand-school">潍坊理工学院</div>
+        <div class="school-logo-card">
+          <img :src="schoolLogo" alt="潍坊理工学院校徽" />
+        </div>
         <h1>毕业生实习<br />材料管理系统</h1>
         <p>材料提交、多级审核、纸电归档、成绩评定与评优申报，在一个清晰的工作台完成。</p>
       </div>
@@ -147,6 +150,20 @@ async function submit() {
 .brand-bottom {
   position: relative;
   z-index: 1;
+}
+
+.school-logo-card {
+  width: fit-content;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .14);
+}
+
+.school-logo-card img {
+  display: block;
+  width: min(360px, 62vw);
+  height: auto;
 }
 
 .brand-school {

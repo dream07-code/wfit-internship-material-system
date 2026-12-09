@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import zhCN from 'ant-design-vue/es/locale/zh_CN';
+import schoolLogo from './assets/wfit-logo.png';
 import { useRoute, useRouter } from 'vue-router';
 import { clearTokens } from './api/http';
 import { useAuthStore } from './stores/auth';
@@ -30,7 +31,11 @@ function logout() {
   <a-layout class="app-shell">
     <a-layout-header class="app-header">
       <div class="header-brand">
-        <div class="brand-mark">潍理工</div>
+        <img
+          class="school-logo"
+          :src="schoolLogo"
+          alt="潍坊理工学院校徽"
+        />
         <div class="brand-copy">
           <strong>毕业生实习材料管理系统</strong>
           <span>毕业生实习全流程管理</span>
@@ -96,16 +101,14 @@ function logout() {
   min-width: 250px;
 }
 
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 34px;
+.school-logo {
+  display: block;
+  width: 168px;
+  height: 42px;
+  object-fit: contain;
+  padding: 4px 8px;
   border-radius: 6px;
-  background: #0958d9;
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
+  background: #fff;
 }
 
 .brand-copy {
