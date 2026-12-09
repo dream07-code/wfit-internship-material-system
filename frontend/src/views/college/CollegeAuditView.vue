@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue';
 import { AuditQueueItem, materialsApi, PageResult } from '../../api/materials';
 import MaterialStatusTag from '../../components/MaterialStatusTag.vue';
+import { materialTypeName } from '../../utils/materialStatus';
 
 const page = ref<PageResult<AuditQueueItem>>({
   items: [],
@@ -123,7 +124,7 @@ onMounted(load);
             <MaterialStatusTag :status="record.status" />
           </template>
           <template v-else-if="column.dataIndex === 'materialCode'">
-            <span class="mono">{{ record.materialCode }}</span>
+            <span>{{ materialTypeName(record.materialCode) }}</span>
           </template>
         </template>
       </a-table>
