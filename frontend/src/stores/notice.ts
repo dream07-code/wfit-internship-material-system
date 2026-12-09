@@ -23,6 +23,8 @@ export const useNoticeStore = defineStore('notice', {
         const page = await materialsApi.listNotices(1, 50);
         this.items = page.items;
         this.total = page.total;
+      } catch {
+        // 通知加载失败不阻塞主界面，用户可稍后重试。
       } finally {
         this.loading = false;
       }

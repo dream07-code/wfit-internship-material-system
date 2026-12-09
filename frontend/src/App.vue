@@ -1,23 +1,40 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted, watch } from 'vue';
 import zhCN from 'ant-design-vue/es/locale/zh_CN';
 import schoolLogo from './assets/wfit-logo.png';
 import { useRoute, useRouter } from 'vue-router';
 import { clearTokens } from './api/http';
 import { useAuthStore } from './stores/auth';
+import { useNoticeStore } from './stores/notice';
 
 const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
+const noticeStore = useNoticeStore();
+
+watch(() => auth.isAuthenticated, authenticated => {
+  if (authenticated && import.meta.env.MODE !== 'test') {
+    noticeStore.fetch();
+  }
+}, { immediate: true });
+
+onMounted(() => {
+  if (auth.isAuthenticated && import.meta.env.MODE !== 'test') {
+    noticeStore.fetch();
+  }
+});
 
 const isLoginRoute = computed(() => route.path === '/login');
 
 const activeKey = computed(() => {
+  if (route.path.startsWith('/student/internship')) return 'student-internship';
   if (route.path.startsWith('/student/materials')) return 'student-materials';
   if (route.path.startsWith('/teacher/materials')) return 'teacher-patrol';
   if (route.path.startsWith('/teacher/audits')) return 'teacher-audits';
   if (route.path.startsWith('/college/audits')) return 'college-audits';
   if (route.path.startsWith('/paper-checks')) return 'paper-checks';
+  if (route.path.startsWith('/dispersed')) return 'dispersed';
+  if (route.path.startsWith('/notices')) return 'notices';
   if (route.path.startsWith('/scores')) return 'scores';
   if (route.path.startsWith('/awards')) return 'awards';
   if (route.path.startsWith('/reports')) return 'reports';
@@ -25,24 +42,35 @@ const activeKey = computed(() => {
   return '';
 });
 
+const noticeMenuItems = [
+  { key: 'notices', label: '消息', path: '/notices' },
+];
+
 const menuItems = computed(() => {
   switch (auth.user?.primaryRole) {
     case 'STUDENT':
       return [
+        ...noticeMenuItems,
         { key: 'student-materials', label: '我的材料', path: '/student/materials' },
+        { key: 'student-internship', label: '实习信息', path: '/student/internship' },
+        { key: 'dispersed', label: '分散实习', path: '/dispersed' },
         { key: 'scores', label: '成绩查询', path: '/scores' },
         { key: 'awards', label: '评优申报', path: '/awards' },
       ];
     case 'TEACHER':
       return [
+        ...noticeMenuItems,
         { key: 'teacher-patrol', label: '巡视记录', path: '/teacher/materials/new' },
+        { key: 'dispersed', label: '分散实习审核', path: '/dispersed' },
         { key: 'teacher-audits', label: '材料审核', path: '/teacher/audits' },
         { key: 'scores', label: '成绩录入', path: '/scores' },
         { key: 'awards', label: '评优推荐', path: '/awards' },
       ];
     case 'COLLEGE_ADMIN':
       return [
+        ...noticeMenuItems,
         { key: 'college-audits', label: '学院复核', path: '/college/audits' },
+        { key: 'dispersed', label: '分散实习审核', path: '/dispersed' },
         { key: 'paper-checks', label: '纸质核对', path: '/paper-checks' },
         { key: 'scores', label: '成绩复核', path: '/scores' },
         { key: 'awards', label: '评优复核', path: '/awards' },
@@ -50,7 +78,9 @@ const menuItems = computed(() => {
       ];
     case 'SCHOOL_ADMIN':
       return [
+        ...noticeMenuItems,
         { key: 'admin-overview', label: '系统管理', path: '/admin/overview' },
+        { key: 'dispersed', label: '分散实习管理', path: '/dispersed' },
         { key: 'paper-checks', label: '纸质归档', path: '/paper-checks' },
         { key: 'scores', label: '成绩发布', path: '/scores' },
         { key: 'awards', label: '评优管理', path: '/awards' },
@@ -99,14 +129,16 @@ function logout() {
           </a-menu-item>
         </a-menu>
 
-        <a-button
-          v-if="auth.isAuthenticated"
-          type="text"
-          class="logout-button"
-          @click="logout"
-        >
-          退出登录
-        </a-button>
+        <div v-if="auth.isAuthenticated" class="header-actions">
+          <a-badge :count="noticeStore.unreadCount" :offset="[-4, 4]">
+            <a-button type="text" class="notice-button" @click="router.push('/notices')">
+              消息
+            </a-button>
+          </a-badge>
+          <a-button type="text" class="logout-button" @click="logout">
+            退出登录
+          </a-button>
+        </div>
       </a-layout-header>
 
       <a-layout-content class="app-content" :class="{ 'login-content': isLoginRoute }">
@@ -181,6 +213,13 @@ function logout() {
   margin-top: 0 !important;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.notice-button,
 .logout-button {
   color: #D7E0EA !important;
 }

@@ -1,9 +1,11 @@
 package cn.wfit.internship.internship;
 
 import cn.wfit.internship.auth.CurrentUser;
+import cn.wfit.internship.auth.DataScopeGuard;
 import cn.wfit.internship.common.api.ApiResponse;
 import cn.wfit.internship.common.api.PageResponse;
 import cn.wfit.internship.common.exception.AppException;
+import cn.wfit.internship.internship.dto.InternshipCreateRequest;
 import cn.wfit.internship.internship.dto.InternshipResponse;
 import cn.wfit.internship.internship.dto.InternshipUpdateRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -15,9 +17,104 @@ import java.util.List;
 public class InternshipService {
 
     private final JdbcTemplate jdbcTemplate;
+    private final DataScopeGuard dataScopeGuard;
 
-    public InternshipService(JdbcTemplate jdbcTemplate) {
+    public InternshipService(JdbcTemplate jdbcTemplate, DataScopeGuard dataScopeGuard) {
         this.jdbcTemplate = jdbcTemplate;
+        this.dataScopeGuard = dataScopeGuard;
+    }
+
+    public InternshipResponse create(InternshipCreateRequest request, CurrentUser currentUser) {
+        if (currentUser == null || !"STUDENT".equals(currentUser.primaryRole())) {
+            throw new AppException(ApiResponse.FORBIDDEN, "only students can create their internship profile");
+        }
+        if (request.batchId() == null) {
+            throw new AppException(ApiResponse.BUSINESS_RULE_VIOLATION, "batchId is required");
+        }
+        Integer batchCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM intern_batch WHERE id = ? AND is_deleted = 0",
+                Integer.class,
+                request.batchId()
+        );
+        if (batchCount == null || batchCount == 0) {
+            throw new AppException(ApiResponse.NOT_FOUND, "batch not found");
+        }
+        Integer existing = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*) FROM intern_student_info
+                WHERE student_id = ? AND batch_id = ? AND is_deleted = 0
+                """,
+                Integer.class,
+                currentUser.id(),
+                request.batchId()
+        );
+        if (existing != null && existing > 0) {
+            throw new AppException(ApiResponse.CONFLICT, "internship profile already exists");
+        }
+        String internType = request.internType() == null || request.internType().isBlank()
+                ? "CENTRALIZED" : request.internType().toUpperCase(java.util.Locale.ROOT);
+        if (!List.of("CENTRALIZED", "DISPERSED").contains(internType)) {
+            throw new AppException(ApiResponse.BUSINESS_RULE_VIOLATION, "invalid intern type");
+        }
+        Long teacherId = request.teacherId();
+        if (teacherId == null) {
+            List<Long> assigned = jdbcTemplate.queryForList(
+                    """
+                    SELECT teacher_id FROM intern_teacher_student
+                    WHERE student_id = ? AND batch_id = ? AND is_deleted = 0
+                    ORDER BY assigned_at DESC LIMIT 1
+                    """,
+                    Long.class,
+                    currentUser.id(),
+                    request.batchId()
+            );
+            teacherId = assigned.isEmpty() ? null : assigned.get(0);
+        } else {
+            Integer assignedCount = jdbcTemplate.queryForObject(
+                    """
+                    SELECT COUNT(*) FROM intern_teacher_student
+                    WHERE teacher_id = ? AND student_id = ? AND batch_id = ? AND is_deleted = 0
+                    """,
+                    Integer.class,
+                    teacherId,
+                    currentUser.id(),
+                    request.batchId()
+            );
+            if (assignedCount == null || assignedCount == 0) {
+                throw new AppException(ApiResponse.BUSINESS_RULE_VIOLATION, "teacher is not assigned to this student");
+            }
+        }
+        jdbcTemplate.update(
+                """
+                INSERT INTO intern_student_info
+                    (student_id, batch_id, teacher_id, intern_type, unit_name, unit_credit_code,
+                     unit_address, position, enterprise_mentor, mentor_phone, start_date, end_date,
+                     score_status, create_time, update_time, created_by, updated_by, is_deleted, version)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'NOT_STARTED',
+                        CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, ?, ?, 0, 0)
+                """,
+                currentUser.id(),
+                request.batchId(),
+                teacherId,
+                internType,
+                request.unitName(),
+                request.unitCreditCode(),
+                request.unitAddress(),
+                request.position(),
+                request.enterpriseMentor(),
+                request.mentorPhone(),
+                request.startDate(),
+                request.endDate(),
+                currentUser.id(),
+                currentUser.id()
+        );
+        Long id = jdbcTemplate.queryForObject(
+                "SELECT id FROM intern_student_info WHERE student_id = ? AND batch_id = ? AND is_deleted = 0",
+                Long.class,
+                currentUser.id(),
+                request.batchId()
+        );
+        return find(id, currentUser);
     }
 
     public PageResponse<InternshipResponse> list(int page, int pageSize, CurrentUser currentUser) {
@@ -149,6 +246,19 @@ public class InternshipService {
     }
 
     public InternshipResponse find(Long id) {
+        return findInternal(id);
+    }
+
+    public InternshipResponse find(Long id, CurrentUser currentUser) {
+        InternshipResponse record = findInternal(id);
+        if (record == null) {
+            throw new AppException(ApiResponse.NOT_FOUND, "internship record not found");
+        }
+        dataScopeGuard.assertStudentAccess(currentUser, record.studentId());
+        return record;
+    }
+
+    private InternshipResponse findInternal(Long id) {
         if (id == null) {
             return null;
         }
@@ -192,6 +302,11 @@ public class InternshipService {
 
     private void assertWriteAccess(InternshipResponse record, CurrentUser currentUser) {
         switch (currentUser.primaryRole()) {
+            case "STUDENT" -> {
+                if (!currentUser.id().equals(record.studentId())) {
+                    throw new AppException(ApiResponse.FORBIDDEN, "access denied for current data scope");
+                }
+            }
             case "SCHOOL_ADMIN" -> {
             }
             case "COLLEGE_ADMIN" -> {

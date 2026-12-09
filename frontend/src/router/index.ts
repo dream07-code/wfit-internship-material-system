@@ -21,6 +21,12 @@ const routes: RouteRecordRaw[] = [
     meta: { roles: ['STUDENT'] },
   },
   {
+    path: '/student/internship',
+    name: 'student-internship',
+    component: () => import('../views/student/InternshipProfileView.vue'),
+    meta: { roles: ['STUDENT'] },
+  },
+  {
     path: '/student/materials/new',
     name: 'student-material-new',
     component: () => import('../views/student/MaterialEditorView.vue'),
@@ -61,6 +67,17 @@ const routes: RouteRecordRaw[] = [
     name: 'admin-module',
     component: () => import('../views/admin/AdminModuleView.vue'),
     meta: { roles: ['SCHOOL_ADMIN'] },
+  },
+  {
+    path: '/dispersed',
+    name: 'dispersed',
+    component: () => import('../views/student/DispersedInternshipView.vue'),
+    meta: { roles: ['STUDENT', 'TEACHER', 'COLLEGE_ADMIN', 'SCHOOL_ADMIN'] },
+  },
+  {
+    path: '/notices',
+    name: 'notices',
+    component: () => import('../views/NoticeCenterView.vue'),
   },
   {
     path: '/scores',
