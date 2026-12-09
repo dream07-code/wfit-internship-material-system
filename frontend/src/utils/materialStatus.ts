@@ -45,3 +45,17 @@ export function materialStatusText(status: string): string {
 export function materialStatusType(status: string): MaterialStatusColor {
   return STATUS_COLOR[status as MaterialStatus] ?? 'default';
 }
+
+const MATERIAL_TYPE_TEXT: Record<string, string> = {
+  INTERNSHIP_MANUAL: '实习手册',
+  RESEARCH_REPORT: '调研报告',
+  INTERNSHIP_REPORT: '实习报告',
+  INTERNSHIP_SUMMARY: '实习总结',
+  PATROL_FORM: '巡视情况表',
+  DISPERSED_APPLICATION: '分散实习申请书',
+  DISPERSED_LETTER: '分散实习介绍信',
+};
+
+export function materialTypeName(code: string): string {
+  return MATERIAL_TYPE_TEXT[code] ?? code;
+}

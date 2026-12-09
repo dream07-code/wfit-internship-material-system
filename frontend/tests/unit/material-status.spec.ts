@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { materialStatusText, materialStatusType } from '../../src/utils/materialStatus';
+import { materialStatusText, materialStatusType, materialTypeName } from '../../src/utils/materialStatus';
 
 describe('material status', () => {
+  it('materialTypeUsesChineseName', () => {
+    expect(materialTypeName('INTERNSHIP_MANUAL')).toBe('实习手册');
+    expect(materialTypeName('RESEARCH_REPORT')).toBe('调研报告');
+    expect(materialTypeName('DISPERSED_LETTER')).toBe('分散实习介绍信');
+    expect(materialTypeName('UNKNOWN_CODE')).toBe('UNKNOWN_CODE');
+  });
+
   it('statusTagUsesExpectedLabel', () => {
     expect(materialStatusText('DRAFT')).toBe('草稿');
     expect(materialStatusType('DRAFT')).toBe('default');

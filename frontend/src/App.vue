@@ -10,6 +10,8 @@ const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
 
+const isLoginRoute = computed(() => route.path === '/login');
+
 const activeKey = computed(() => {
   if (route.path.startsWith('/student/materials')) return 'student-materials';
   if (route.path.startsWith('/teacher/materials')) return 'teacher-patrol';
@@ -17,6 +19,24 @@ const activeKey = computed(() => {
   if (route.path.startsWith('/college/audits')) return 'college-audits';
   if (route.path.startsWith('/admin/overview')) return 'admin-overview';
   return '';
+});
+
+const menuItems = computed(() => {
+  switch (auth.user?.primaryRole) {
+    case 'STUDENT':
+      return [{ key: 'student-materials', label: '我的材料', path: '/student/materials' }];
+    case 'TEACHER':
+      return [
+        { key: 'teacher-patrol', label: '巡视记录', path: '/teacher/materials/new' },
+        { key: 'teacher-audits', label: '材料审核', path: '/teacher/audits' },
+      ];
+    case 'COLLEGE_ADMIN':
+      return [{ key: 'college-audits', label: '学院复核', path: '/college/audits' }];
+    case 'SCHOOL_ADMIN':
+      return [{ key: 'admin-overview', label: '系统管理', path: '/admin/overview' }];
+    default:
+      return [];
+  }
 });
 
 function logout() {
@@ -28,57 +48,56 @@ function logout() {
 
 <template>
   <a-config-provider :locale="zhCN">
-  <a-layout class="app-shell">
-    <a-layout-header class="app-header">
-      <div class="header-brand">
-        <img
-          class="school-logo"
-          :src="schoolLogo"
-          alt="潍坊理工学院校徽"
-        />
-        <div class="brand-copy">
-          <strong>毕业生实习材料管理系统</strong>
-          <span>毕业生实习全流程管理</span>
+    <a-layout class="app-shell">
+      <a-layout-header v-if="!isLoginRoute" class="app-header">
+        <div class="header-brand">
+          <img
+            class="school-logo"
+            :src="schoolLogo"
+            alt="潍坊理工学院校徽"
+          />
+          <div class="brand-copy">
+            <strong>毕业生实习材料管理系统</strong>
+            <span>毕业生实习全流程管理</span>
+          </div>
         </div>
-      </div>
 
-      <a-menu
-        :selected-keys="[activeKey]"
-        mode="horizontal"
-        theme="dark"
-        class="header-menu"
-      >
-        <a-menu-item key="student-materials" @click="router.push('/student/materials')">
-          我的材料
-        </a-menu-item>
-        <a-menu-item key="teacher-patrol" @click="router.push('/teacher/materials/new')">
-          巡视记录
-        </a-menu-item>
-        <a-menu-item key="teacher-audits" @click="router.push('/teacher/audits')">
-          材料审核
-        </a-menu-item>
-        <a-menu-item key="college-audits" @click="router.push('/college/audits')">
-          学院复核
-        </a-menu-item>
-        <a-menu-item key="admin-overview" @click="router.push('/admin/overview')">
-          系统管理
-        </a-menu-item>
-      </a-menu>
+        <a-menu
+          :selected-keys="[activeKey]"
+          mode="horizontal"
+          theme="dark"
+          class="header-menu"
+        >
+          <a-menu-item
+            v-for="item in menuItems"
+            :key="item.key"
+            @click="router.push(item.path)"
+          >
+            {{ item.label }}
+          </a-menu-item>
+        </a-menu>
 
-      <a-button type="text" class="logout-button" @click="logout">退出登录</a-button>
-    </a-layout-header>
+        <a-button
+          v-if="auth.isAuthenticated"
+          type="text"
+          class="logout-button"
+          @click="logout"
+        >
+          退出登录
+        </a-button>
+      </a-layout-header>
 
-    <a-layout-content class="app-content">
-      <router-view />
-    </a-layout-content>
-  </a-layout>
+      <a-layout-content class="app-content" :class="{ 'login-content': isLoginRoute }">
+        <router-view />
+      </a-layout-content>
+    </a-layout>
   </a-config-provider>
 </template>
 
 <style scoped>
 .app-shell {
   min-height: 100vh;
-  background: #f5f5f5;
+  background: #F8F6F0;
 }
 
 .app-header {
@@ -91,7 +110,7 @@ function logout() {
   height: 56px;
   line-height: 56px;
   padding: 0 24px;
-  background: #001529;
+  background: #172F4F;
 }
 
 .header-brand {
@@ -124,7 +143,7 @@ function logout() {
 }
 
 .brand-copy span {
-  color: #8ba3bd;
+  color: #AFC0D4;
   font-size: 11px;
 }
 
@@ -141,11 +160,15 @@ function logout() {
 }
 
 .logout-button {
-  color: #b7c4d6 !important;
+  color: #D7E0EA !important;
 }
 
 .app-content {
   min-height: calc(100vh - 56px);
+}
+
+.login-content {
+  min-height: 100vh;
 }
 
 @media (max-width: 900px) {
@@ -160,6 +183,7 @@ function logout() {
   .header-brand {
     min-width: 0;
     width: 100%;
+    padding-right: 76px;
   }
 
   .header-menu {

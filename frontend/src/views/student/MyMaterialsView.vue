@@ -3,6 +3,7 @@ import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { materialsApi, PageResult, SubmissionItem } from '../../api/materials';
 import MaterialStatusTag from '../../components/MaterialStatusTag.vue';
+import { materialTypeName } from '../../utils/materialStatus';
 import { useNoticeStore } from '../../stores/notice';
 
 const router = useRouter();
@@ -35,6 +36,13 @@ async function load() {
 
 function editable(status: string): boolean {
   return ['DRAFT', 'RETURNED_BY_TEACHER', 'RETURNED_BY_COLLEGE'].includes(status);
+}
+
+function formatDateTime(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleString('zh-CN', { hour12: false });
 }
 
 onMounted(load);
@@ -79,7 +87,7 @@ onMounted(load);
             <MaterialStatusTag :status="record.status" />
           </template>
           <template v-else-if="column.dataIndex === 'materialCode'">
-            <span class="mono">{{ record.materialCode }}</span>
+            <span>{{ materialTypeName(record.materialCode) }}</span>
           </template>
         </template>
       </a-table>
@@ -107,7 +115,7 @@ onMounted(load);
           v-for="notice in noticeStore.items.slice(0, 5)"
           :key="notice.id"
           color="blue"
-          :label="notice.createTime"
+          :label="formatDateTime(notice.createTime)"
         >
           <div class="notice-item">
             <strong>{{ notice.title }}</strong>

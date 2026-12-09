@@ -1,13 +1,13 @@
 :root {
-  --ant-primary: #0958d9;
-  --ant-primary-hover: #1677ff;
+  --ant-primary: #1E3A5F;
+  --ant-primary-hover: #1E3A5F;
   --ant-success: #52c41a;
   --ant-warning: #faad14;
   --ant-error: #ff4d4f;
   --ant-text: #262626;
   --ant-text-secondary: #8c8c8c;
   --ant-border: #f0f0f0;
-  --ant-layout-bg: #f5f5f5;
+  --ant-layout-bg: #F8F6F0;
 }
 
 * {
@@ -51,24 +51,24 @@ input:focus-visible,
 textarea:focus-visible,
 select:focus-visible,
 a:focus-visible {
-  outline: 2px solid #0958d9 !important;
+  outline: 2px solid #1E3A5F !important;
   outline-offset: 2px;
 }
 
 .ant-btn-primary {
-  background: #0958d9 !important;
-  border-color: #0958d9 !important;
+  background: #1E3A5F !important;
+  border-color: #1E3A5F !important;
 }
 
 .ant-btn:focus-visible {
-  outline: 2px solid #0958d9 !important;
+  outline: 2px solid #1E3A5F !important;
   outline-offset: 2px;
 }
 
 .ant-btn-primary:hover,
 .ant-btn-primary:focus {
-  background: #003eb8 !important;
-  border-color: #003eb8 !important;
+  background: #152F4F !important;
+  border-color: #152F4F !important;
 }
 
 .app-shell {
@@ -83,9 +83,10 @@ a:focus-visible {
 
 .page-title {
   margin: 0;
-  font-size: 20px;
-  font-weight: 650;
   color: var(--ant-text);
+  font-family: Georgia, "Times New Roman", "Songti SC", serif;
+  font-size: 22px;
+  font-weight: 650;
 }
 
 .page-subtitle {
@@ -139,4 +140,24 @@ a:focus-visible {
     align-items: flex-start;
     flex-direction: column;
   }
+}
+
+.section-title {
+  color: var(--ant-text);
+  font-family: Georgia, "Times New Roman", "Songti SC", serif;
+}
+
+.ant-btn-primary {
+  background: var(--ant-primary) !important;
+  border-color: var(--ant-primary) !important;
+}
+
+.ant-btn-primary:hover,
+.ant-btn-primary:focus {
+  background: var(--ant-primary-hover) !important;
+  border-color: var(--ant-primary-hover) !important;
+}
+
+.ant-tag {
+  font-weight: 600;
 }

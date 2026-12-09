@@ -4,25 +4,25 @@ const modules = [
     title: '组织与用户',
     description: '管理学校、学院、专业、班级以及四类角色账号。',
     code: 'ORG / USER',
-    color: '#e6f4ff',
+    color: '#E9EEF5',
   },
   {
     title: '实习批次',
     description: '配置实习时间窗口、逾期补交和学院适用范围。',
     code: 'BATCH',
-    color: '#f9f0ff',
+    color: '#F5E8C8',
   },
   {
     title: '材料与审核',
     description: '维护 7 类材料规则并查看全校审核进度。',
     code: 'MATERIAL',
-    color: '#f6ffed',
+    color: '#FFF7E6',
   },
   {
     title: '统计与归档',
     description: '查看提交率、归档进度和全校数据报表。',
     code: 'REPORT',
-    color: '#fff7e6',
+    color: '#F1E8D8',
   },
 ];
 </script>
@@ -124,7 +124,7 @@ const modules = [
   border-radius: 8px;
   font-size: 28px;
   font-weight: 650;
-  color: #1677ff;
+  color: #1E3A5F;
 }
 
 .summary-number small {

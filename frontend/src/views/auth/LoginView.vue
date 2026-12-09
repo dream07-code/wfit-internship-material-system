@@ -116,10 +116,10 @@ async function submit() {
 
 <style scoped>
 .login-page {
-  min-height: calc(100vh - 56px);
+  min-height: 100vh;
   display: grid;
   grid-template-columns: minmax(360px, 1.05fr) minmax(420px, 1fr);
-  background: #f5f5f5;
+  background: #F8F6F0;
 }
 
 .login-brand {
@@ -131,8 +131,8 @@ async function submit() {
   overflow: hidden;
   color: #fff;
   background:
-    radial-gradient(circle at 85% 15%, rgba(22, 119, 255, .45), transparent 34%),
-    linear-gradient(145deg, #001529 0%, #002b57 58%, #003eb8 100%);
+    radial-gradient(circle at 85% 15%, rgba(161, 98, 7, .42), transparent 34%),
+    linear-gradient(145deg, #172F4F 0%, #1E3A5F 58%, #2A4C74 100%);
 }
 
 .login-brand::after {
@@ -142,7 +142,7 @@ async function submit() {
   bottom: -150px;
   width: 360px;
   height: 360px;
-  border: 54px solid rgba(255, 255, 255, .08);
+  border: 54px solid rgba(242, 212, 155, .16);
   border-radius: 50%;
 }
 
@@ -167,7 +167,7 @@ async function submit() {
 }
 
 .brand-school {
-  color: #91caff;
+  color: #F2D49B;
   font-size: 13px;
   letter-spacing: .18em;
 }
@@ -183,13 +183,13 @@ async function submit() {
 .login-brand p {
   max-width: 520px;
   margin: 22px 0 0;
-  color: #d6e4ff;
+  color: #E7EEF5;
   font-size: 15px;
   line-height: 1.8;
 }
 
 .brand-bottom {
-  color: #8ba3bd;
+  color: #D7C39A;
   font-size: 13px;
 }
 
