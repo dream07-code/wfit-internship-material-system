@@ -17,7 +17,7 @@ const activeKey = computed(() => {
   if (route.path.startsWith('/teacher/materials')) return 'teacher-patrol';
   if (route.path.startsWith('/teacher/audits')) return 'teacher-audits';
   if (route.path.startsWith('/college/audits')) return 'college-audits';
-  if (route.path.startsWith('/admin/overview')) return 'admin-overview';
+  if (route.path.startsWith('/admin/')) return 'admin-overview';
   return '';
 });
 

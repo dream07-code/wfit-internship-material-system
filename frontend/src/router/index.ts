@@ -57,6 +57,12 @@ const routes: RouteRecordRaw[] = [
     meta: { roles: ['SCHOOL_ADMIN'] },
   },
   {
+    path: '/admin/modules/:module',
+    name: 'admin-module',
+    component: () => import('../views/admin/AdminModuleView.vue'),
+    meta: { roles: ['SCHOOL_ADMIN'] },
+  },
+  {
     path: '/',
     redirect: () => {
       const auth = useAuthStore();

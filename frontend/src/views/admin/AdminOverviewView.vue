@@ -1,27 +1,36 @@
 <script setup lang="ts">
+import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+
+const router = useRouter();
+const liveRefresh = ref(true);
 const modules = [
   {
     title: '组织与用户',
     description: '管理学校、学院、专业、班级以及四类角色账号。',
     code: 'ORG / USER',
+    slug: 'organization',
     color: '#E9EEF5',
   },
   {
     title: '实习批次',
     description: '配置实习时间窗口、逾期补交和学院适用范围。',
     code: 'BATCH',
+    slug: 'batches',
     color: '#F5E8C8',
   },
   {
     title: '材料与审核',
     description: '维护 7 类材料规则并查看全校审核进度。',
     code: 'MATERIAL',
+    slug: 'materials',
     color: '#FFF7E6',
   },
   {
     title: '统计与归档',
     description: '查看提交率、归档进度和全校数据报表。',
     code: 'REPORT',
+    slug: 'reports',
     color: '#F1E8D8',
   },
 ];
@@ -43,7 +52,7 @@ const modules = [
           <div class="module-code">{{ module.code }}</div>
           <h2>{{ module.title }}</h2>
           <p>{{ module.description }}</p>
-          <a-button type="link">进入模块 →</a-button>
+          <a-button type="link" @click="router.push(`/admin/modules/${module.slug}`)">进入模块 →</a-button>
         </div>
       </a-col>
     </a-row>
