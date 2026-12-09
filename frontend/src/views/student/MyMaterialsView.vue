@@ -143,12 +143,12 @@ onMounted(load);
 }
 
 .notice-item strong {
-  color: #262626;
+  color: #EAF6FF;
 }
 
 .notice-item p {
   margin: 4px 0 0;
-  color: #8c8c8c;
+  color: #7793A8;
   font-size: 13px;
 }
 </style>

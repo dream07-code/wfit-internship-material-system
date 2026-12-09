@@ -67,6 +67,23 @@ describe('App', () => {
     expect(wrapper.text()).not.toContain('系统管理');
     expect(wrapper.text()).toContain('退出登录');
   });
+  it('appProvidesSkipLink', () => {
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/', component: { template: '<div />' } }],
+    });
+
+    const wrapper = mount(App, {
+      global: {
+        plugins: [pinia, router, Antd],
+      },
+    });
+
+    expect(wrapper.find('a.skip-link').attributes('href')).toBe('#main-content');
+  });
+
   it('appShowsSystemName', () => {
     const pinia = createPinia();
     setActivePinia(pinia);

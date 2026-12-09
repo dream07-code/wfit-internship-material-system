@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, RouteRecordRaw } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
+import { scrollBehavior } from './scrollBehavior';
 
 const routes: RouteRecordRaw[] = [
   {
@@ -72,6 +73,7 @@ const routes: RouteRecordRaw[] = [
 export const router = createRouter({
   history: createWebHistory(),
   routes,
+  scrollBehavior,
 });
 
 router.beforeEach(async to => {

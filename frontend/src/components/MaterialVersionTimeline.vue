@@ -29,26 +29,26 @@ defineProps<{
 <style scoped>
 .version-card {
   padding: 10px 12px;
-  background: #fafafa;
-  border: 1px solid #f0f0f0;
-  border-radius: 6px;
+  background: rgba(255, 255, 255, .065);
+  border: 1px solid rgba(142, 203, 231, .16);
+  border-radius: 14px;
 }
 
 .version-title {
   margin-bottom: 6px;
-  color: #262626;
+  color: #EAF6FF;
   font-weight: 600;
 }
 
 .version-content,
 .version-files {
-  color: #595959;
+  color: #A7BED0;
   font-size: 13px;
   word-break: break-all;
 }
 
 .version-files {
   margin-top: 6px;
-  color: #8c8c8c;
+  color: #7793A8;
 }
 </style>

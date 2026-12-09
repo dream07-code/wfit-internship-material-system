@@ -39,6 +39,8 @@ const menuItems = computed(() => {
   }
 });
 
+const roleLabel = computed(() => auth.user?.primaryRole.replace('_', ' ') ?? '');
+
 function logout() {
   auth.logout();
   clearTokens();
@@ -47,19 +49,21 @@ function logout() {
 </script>
 
 <template>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
   <a-config-provider :locale="zhCN">
     <a-layout class="app-shell">
       <a-layout-header v-if="!isLoginRoute" class="app-header">
         <div class="header-brand">
-          <img
-            class="school-logo"
-            :src="schoolLogo"
-            alt="潍坊理工学院校徽"
-          />
+          <img class="school-logo" :src="schoolLogo" alt="潍坊理工学院校徽" />
           <div class="brand-copy">
             <strong>毕业生实习材料管理系统</strong>
-            <span>毕业生实习全流程管理</span>
+            <span>WEIFANG · INTERNSHIP OPS</span>
           </div>
+        </div>
+
+        <div v-if="auth.user" class="role-chip">
+          <span class="role-dot" aria-hidden="true"></span>
+          {{ roleLabel }}
         </div>
 
         <a-menu
@@ -87,7 +91,7 @@ function logout() {
         </a-button>
       </a-layout-header>
 
-      <a-layout-content class="app-content" :class="{ 'login-content': isLoginRoute }">
+      <a-layout-content id="main-content" class="app-content" :class="{ 'login-content': isLoginRoute }">
         <router-view />
       </a-layout-content>
     </a-layout>
@@ -97,7 +101,7 @@ function logout() {
 <style scoped>
 .app-shell {
   min-height: 100vh;
-  background: #F8F6F0;
+  background: transparent;
 }
 
 .app-header {
@@ -106,45 +110,78 @@ function logout() {
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: 20px;
-  height: 56px;
-  line-height: 56px;
-  padding: 0 24px;
-  background: #172F4F;
+  gap: 18px;
+  min-height: 72px;
+  height: auto;
+  padding: 12px 28px;
+  line-height: 1.2;
+  border-bottom: 1px solid rgba(137, 213, 242, .16);
+  background: rgba(4, 17, 30, .78);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, .18);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 .header-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 250px;
+  gap: 12px;
+  min-width: 282px;
 }
 
 .school-logo {
   display: block;
-  width: 168px;
-  height: 42px;
+  width: 176px;
+  height: 48px;
   object-fit: contain;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: #fff;
+  padding: 5px 9px;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .94);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .2);
 }
 
 .brand-copy {
   display: flex;
   flex-direction: column;
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .brand-copy strong {
-  color: #fff;
+  color: #F4FAFF;
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 850;
 }
 
 .brand-copy span {
-  color: #AFC0D4;
-  font-size: 11px;
+  color: #7EA6C0;
+  font-size: 10px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 11px;
+  line-height: 1.2;
+  border: 1px solid rgba(83, 227, 255, .26);
+  border-radius: 999px;
+  color: #BDEFFF;
+  background: rgba(83, 227, 255, .1);
+  font-size: 10px;
+  font-weight: 850;
+  letter-spacing: .12em;
+  white-space: nowrap;
+}
+
+.role-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--u-mint);
+  box-shadow: 0 0 14px rgba(101, 239, 182, .9);
 }
 
 .header-menu {
@@ -156,15 +193,35 @@ function logout() {
 
 .header-menu :deep(.ant-menu-item),
 .header-menu :deep(.ant-menu-submenu-title) {
-  margin-top: 0 !important;
+  height: 42px !important;
+  line-height: 42px !important;
+  margin: 0 3px !important;
+  border-radius: 12px !important;
+  color: #A9C2D6 !important;
+  transition: color 160ms ease, background 160ms ease, transform 160ms ease;
+}
+
+.header-menu :deep(.ant-menu-item:hover) {
+  color: #EAFBFF !important;
+  background: rgba(83, 227, 255, .1) !important;
+  transform: translateY(-1px);
+}
+
+.header-menu :deep(.ant-menu-item-selected) {
+  color: #06111F !important;
+  background: linear-gradient(135deg, #7BEAFF, #FFD98D) !important;
+  box-shadow: 0 12px 28px rgba(83, 227, 255, .18);
 }
 
 .logout-button {
-  color: #D7E0EA !important;
+  color: #A9C2D6 !important;
+  border: 1px solid rgba(154, 204, 230, .18) !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, .05) !important;
 }
 
 .app-content {
-  min-height: calc(100vh - 56px);
+  min-height: calc(100vh - 72px);
 }
 
 .login-content {
@@ -173,8 +230,6 @@ function logout() {
 
 @media (max-width: 900px) {
   .app-header {
-    height: auto;
-    line-height: normal;
     flex-wrap: wrap;
     padding: 10px 12px;
     gap: 8px;
@@ -183,7 +238,26 @@ function logout() {
   .header-brand {
     min-width: 0;
     width: 100%;
-    padding-right: 76px;
+    padding-right: 86px;
+    gap: 8px;
+  }
+
+  .school-logo {
+    width: 126px;
+    height: 38px;
+  }
+
+  .brand-copy strong {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .brand-copy span {
+    display: none;
+  }
+
+  .role-chip {
+    order: 3;
   }
 
   .header-menu {
@@ -194,7 +268,7 @@ function logout() {
   .logout-button {
     position: absolute;
     right: 12px;
-    top: 10px;
+    top: 13px;
   }
 }
 </style>
