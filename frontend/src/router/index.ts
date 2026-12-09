@@ -63,6 +63,28 @@ const routes: RouteRecordRaw[] = [
     meta: { roles: ['SCHOOL_ADMIN'] },
   },
   {
+    path: '/scores',
+    name: 'scores',
+    component: () => import('../views/ScoreManagementView.vue'),
+  },
+  {
+    path: '/awards',
+    name: 'awards',
+    component: () => import('../views/AwardManagementView.vue'),
+  },
+  {
+    path: '/paper-checks',
+    name: 'paper-checks',
+    component: () => import('../views/PaperArchiveView.vue'),
+    meta: { roles: ['COLLEGE_ADMIN', 'SCHOOL_ADMIN'] },
+  },
+  {
+    path: '/reports',
+    name: 'reports',
+    component: () => import('../views/ReportsArchiveView.vue'),
+    meta: { roles: ['COLLEGE_ADMIN', 'SCHOOL_ADMIN'] },
+  },
+  {
     path: '/',
     redirect: () => {
       const auth = useAuthStore();

@@ -17,6 +17,10 @@ const activeKey = computed(() => {
   if (route.path.startsWith('/teacher/materials')) return 'teacher-patrol';
   if (route.path.startsWith('/teacher/audits')) return 'teacher-audits';
   if (route.path.startsWith('/college/audits')) return 'college-audits';
+  if (route.path.startsWith('/paper-checks')) return 'paper-checks';
+  if (route.path.startsWith('/scores')) return 'scores';
+  if (route.path.startsWith('/awards')) return 'awards';
+  if (route.path.startsWith('/reports')) return 'reports';
   if (route.path.startsWith('/admin/')) return 'admin-overview';
   return '';
 });
@@ -24,16 +28,34 @@ const activeKey = computed(() => {
 const menuItems = computed(() => {
   switch (auth.user?.primaryRole) {
     case 'STUDENT':
-      return [{ key: 'student-materials', label: '我的材料', path: '/student/materials' }];
+      return [
+        { key: 'student-materials', label: '我的材料', path: '/student/materials' },
+        { key: 'scores', label: '成绩查询', path: '/scores' },
+        { key: 'awards', label: '评优申报', path: '/awards' },
+      ];
     case 'TEACHER':
       return [
         { key: 'teacher-patrol', label: '巡视记录', path: '/teacher/materials/new' },
         { key: 'teacher-audits', label: '材料审核', path: '/teacher/audits' },
+        { key: 'scores', label: '成绩录入', path: '/scores' },
+        { key: 'awards', label: '评优推荐', path: '/awards' },
       ];
     case 'COLLEGE_ADMIN':
-      return [{ key: 'college-audits', label: '学院复核', path: '/college/audits' }];
+      return [
+        { key: 'college-audits', label: '学院复核', path: '/college/audits' },
+        { key: 'paper-checks', label: '纸质核对', path: '/paper-checks' },
+        { key: 'scores', label: '成绩复核', path: '/scores' },
+        { key: 'awards', label: '评优复核', path: '/awards' },
+        { key: 'reports', label: '报表中心', path: '/reports' },
+      ];
     case 'SCHOOL_ADMIN':
-      return [{ key: 'admin-overview', label: '系统管理', path: '/admin/overview' }];
+      return [
+        { key: 'admin-overview', label: '系统管理', path: '/admin/overview' },
+        { key: 'paper-checks', label: '纸质归档', path: '/paper-checks' },
+        { key: 'scores', label: '成绩发布', path: '/scores' },
+        { key: 'awards', label: '评优管理', path: '/awards' },
+        { key: 'reports', label: '报表中心', path: '/reports' },
+      ];
     default:
       return [];
   }

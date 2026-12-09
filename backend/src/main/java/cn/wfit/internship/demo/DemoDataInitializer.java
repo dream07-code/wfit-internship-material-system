@@ -51,6 +51,18 @@ public class DemoDataInitializer {
         ensurePermission(schoolRole, "material-type:manage", "管理材料配置", "material-type", "manage");
         ensurePermission(teacherRole, "material:audit", "审核材料", "material", "audit");
         ensurePermission(collegeRole, "material:college-audit", "学院复核", "material", "college-audit");
+        ensurePermission(teacherRole, "score:input", "录入成绩", "score", "input");
+        ensurePermission(collegeRole, "score:college-review", "学院复核成绩", "score", "college-review");
+        ensurePermission(schoolRole, "score:school-review", "学校复核成绩", "score", "school-review");
+        ensurePermission(schoolRole, "score:publish", "发布成绩", "score", "publish");
+        ensurePermission(teacherRole, "award:apply", "申报评优", "award", "apply");
+        ensurePermission(collegeRole, "award:college-review", "学院评优复核", "award", "college-review");
+        ensurePermission(schoolRole, "award:school-review", "学校评优复核", "award", "school-review");
+        ensurePermission(schoolRole, "award:manage", "管理评优规则", "award", "manage");
+        ensurePermission(schoolRole, "award:publicity", "发布评优公示", "award", "publicity");
+        ensurePermission(collegeRole, "report:view", "查看报表", "report", "view");
+        ensurePermission(schoolRole, "report:view", "查看报表", "report", "view");
+        ensurePermission(schoolRole, "report:export", "导出报表", "report", "export");
 
         Long deptId = ensureDept("DEMO_COLLEGE", "演示学院");
         Long studentId = ensureUser("student01", "演示学生", "S20260001", deptId, studentRole);
