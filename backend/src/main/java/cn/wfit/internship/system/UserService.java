@@ -105,7 +105,7 @@ public class UserService {
                 LEFT JOIN sys_dept d ON d.id = u.dept_id AND d.is_deleted = 0
                 WHERE u.is_deleted = 0
                   AND (? IS NULL OR lower(u.username) LIKE ? OR lower(u.real_name) LIKE ?)
-                """ + scopeSql + """
+                """ + scopeSql + " " + """
                 ORDER BY u.id
                 LIMIT ? OFFSET ?
                 """,

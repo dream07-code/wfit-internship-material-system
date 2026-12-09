@@ -73,7 +73,7 @@ public class InternshipService {
                 LEFT JOIN sys_user tu ON tu.id = i.teacher_id AND tu.is_deleted = 0
                 LEFT JOIN intern_batch b ON b.id = i.batch_id AND b.is_deleted = 0
                 WHERE i.is_deleted = 0
-                """ + scopeSql + """
+                """ + scopeSql + " " + """
                 ORDER BY i.id
                 LIMIT ? OFFSET ?
                 """,

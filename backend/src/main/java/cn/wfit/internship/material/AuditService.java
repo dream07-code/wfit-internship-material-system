@@ -124,7 +124,7 @@ public class AuditService {
                 LEFT JOIN material_type_config m ON m.id = s.material_type_id AND m.is_deleted = 0
                 WHERE s.is_deleted = 0
                 AND s.status IN ('PENDING_TEACHER', 'PENDING_COLLEGE')
-                """ + statusSql + scopeSql + """
+                """ + statusSql + scopeSql + " " + """
                 ORDER BY s.submitted_at, s.id
                 LIMIT ? OFFSET ?
                 """,

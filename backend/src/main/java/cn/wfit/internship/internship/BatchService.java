@@ -151,7 +151,7 @@ public class BatchService {
                 FROM intern_batch b
                 LEFT JOIN sys_dept d ON d.id = b.dept_id AND d.is_deleted = 0
                 WHERE b.is_deleted = 0
-                """ + scopeSql + """
+                """ + scopeSql + " " + """
                 ORDER BY b.open_at DESC, b.id DESC
                 LIMIT ? OFFSET ?
                 """,

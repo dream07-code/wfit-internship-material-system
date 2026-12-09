@@ -4,7 +4,7 @@
 
 ## 技术栈
 
-- 前端：Vue 3、TypeScript、Vite、Element Plus、Pinia、Axios、ECharts
+- 前端：Vue 3、TypeScript、Vite、Ant Design Vue、Pinia、Axios
 - 后端：Java 17、Spring Boot、Spring Security、JWT、MyBatis-Plus、Flyway
 - 数据库：MySQL 8
 - 部署：Docker Compose、Nginx
@@ -31,6 +31,9 @@ Docker Compose 演示环境：
 
 ```powershell
 docker compose --env-file deploy/.env.example -f deploy/docker-compose.yml up --build
+
+# 可选：覆盖 MySQL 镜像，适合离线或使用已有 MySQL 8 镜像的环境
+$env:MYSQL_IMAGE="mysql:8.0"; docker compose --env-file deploy/.env.example -f deploy/docker-compose.yml up --build
 ```
 
 ## 测试
@@ -40,8 +43,11 @@ cd backend
 ./mvnw.cmd test
 
 cd ../frontend
+npm run typecheck
 npm run test:unit
 npm run test:e2e
+npm run build
+npm run audit:release
 ```
 
 ## 项目结构
@@ -96,7 +102,8 @@ cd backend
 ./mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local,demo" "-Dspring-boot.run.useTestClasspath=true"
 ```
 
-再启动前端 `npm run dev`，访问 `http://localhost:5173`。
+再启动前端
+pm run dev`，访问 `http://localhost:5173`。
 
 ## 性能测试
 

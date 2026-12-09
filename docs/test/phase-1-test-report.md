@@ -94,3 +94,9 @@
 - 关键用户、部门、批次和材料配置写入操作审计日志。
 - 前端动态加载批次与材料类型，新增教师巡视提交页面和学校管理员首页。
 - 升级前端依赖，清除高危与严重漏洞，并增加 `npm run audit:release` 发布门禁。
+
+## 2026-12-09 全量质量复核更新
+
+- 已升级前端测试依赖并使用 npm overrides 清除 `glob/minimatch` 传递依赖问题，`npm run audit:release` 当前为 0 个漏洞。
+- 已增加 TypeScript 类型检查、Docker Compose 构建与真实 MySQL 全链路验证，详见 `docs/test/phase-1-docker-quality-report.md`。
+- Docker 冒烟发现并修复 MySQL 动态 SQL 尾部缺少空格的问题，并新增回归测试。

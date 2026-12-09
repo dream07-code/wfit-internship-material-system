@@ -282,7 +282,7 @@ public class SubmissionService {
                 LEFT JOIN intern_batch b ON b.id = s.batch_id AND b.is_deleted = 0
                 LEFT JOIN material_type_config m ON m.id = s.material_type_id AND m.is_deleted = 0
                 WHERE s.is_deleted = 0
-                """ + scopeSql + """
+                """ + scopeSql + " " + """
                 ORDER BY s.update_time DESC, s.id DESC
                 LIMIT ? OFFSET ?
                 """,
